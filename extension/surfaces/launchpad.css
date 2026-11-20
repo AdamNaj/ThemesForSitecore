@@ -40,7 +40,16 @@ html[data-sct-tokens][data-sct-surface="launchpad"] .btn.btn-primary {
   background-color: var(--sct-button-primary-bg);
   border-color: var(--sct-button-primary-bg);
 }
+/* hovered, focused and pressed: the theme's primary hover, not the map's accent. Each selector matches the map's
+   specificity and no more, so a theme's own `.btn-primary:hover` still wins. */
+html[data-sct-tokens][data-sct-surface="launchpad"] .btn-primary:is(:hover, :focus, :active),
+html[data-sct-tokens][data-sct-surface="launchpad"] .btn-primary:active:is(:hover, :focus) {
+  background-color: var(--sct-button-primary-hover-bg);
+  border-color: var(--sct-button-primary-hover-bg);
+}
 html[data-sct-tokens][data-sct-surface="launchpad"] .btn-primary,
+html[data-sct-tokens][data-sct-surface="launchpad"] .btn-primary:is(:hover, :focus, :active),
+html[data-sct-tokens][data-sct-surface="launchpad"] .btn-primary:active:is(:hover, :focus),
 html[data-sct-tokens][data-sct-surface="launchpad"] .btn-primary * {
   color: var(--sct-button-primary-fg);
 }

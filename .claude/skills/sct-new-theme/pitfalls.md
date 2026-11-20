@@ -104,6 +104,17 @@ a theme whose hovered row turns them unreadable (a light arrow on a pale accent)
 with `menus.cjs --scheme dark` for a theme that follows the OS: it hovers a row and reports `hover` and `glyph`
 findings.
 
+**A repainted box keeps its colour under the mouse.** "info panels are changing colors on mouse hover so they may
+be hard to click" (Guardrail Production, Experience Editor, 2026-11-20). The generated map carries Sitecore's own
+`X:hover`, `X:focus` and `X:active` beside `X`, and the pseudo-class adds specificity: a hand rule on `X` alone
+(`surfaces/speak.css` gave `.sc-messageBar .alert.alert-info` the information tint) loses to the map's
+`.alert.alert-info:hover` (`--sct-accent`, the environment's red), so the bar flipped colour on hover. Whenever a
+rule repaints a box's background or border, list its states in the same rule (`X, X:hover`, or
+`X:is(:hover, :focus, :active)` for a button, with the hover token), matching the map's specificity and no more: a
+shared rule that outranks `X:hover` overrides every theme's own `X:hover`. `test/unit/hover.test.js` fails on a hand
+rule (shared or a theme's) whose state the map still paints; its `KNOWN` list holds the themes' misses from when the
+check arrived, and may only shrink.
+
 **Fonts.** Font stacks only (no bundled fonts). Never use the `font` shorthand without restating
 `line-height`: it put the Copenhagen ListView title 4px high. Keep the theme's font off `.ace_editor` and
 its children. Folder view: "the text under icons ... look very odd with such bold and large text".

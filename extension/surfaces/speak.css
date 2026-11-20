@@ -92,18 +92,23 @@ html[data-sct-tokens][data-sct-surface="speak"] .sc .sc-menu .menuroot .header i
 
 /* Message bars (the media picker's "No items found."): the map gave the info bar the accent under the link colour,
    an unchecked pair (white on Beacon's yellow, 1.4:1). They take the shell's status tints under the panel's ink,
-   which tokens.test.js checks. The icon square keeps Sitecore's status colour: its sprite draws white circles for it. */
+   which tokens.test.js checks. The icon square keeps Sitecore's status colour: its sprite draws white circles for it.
+   The tints hold on hover: the map's `.alert-info:hover` (the accent, Guardrail's red in the Experience Editor's
+   ribbon) outranks a rule without `:hover`, and hover.test.js checks. */
 html[data-sct-tokens][data-sct-surface="speak"] .sc .sc-messageBar .alert,
 html[data-sct-tokens][data-sct-surface="speak"] .sc .sc-messageBar .alert :is(a, .sc-messageBar-messageText) {
   color: var(--sct-panel-fg);
 }
-html[data-sct-tokens][data-sct-surface="speak"] .sc .sc-messageBar .alert.alert-warning {
+html[data-sct-tokens][data-sct-surface="speak"] .sc .sc-messageBar .alert.alert-warning,
+html[data-sct-tokens][data-sct-surface="speak"] .sc .sc-messageBar .alert.alert-warning:hover {
   background-color: var(--sct-warning-bg, color-mix(in srgb, #fce99c 28%, var(--sct-panel-bg)));
 }
-html[data-sct-tokens][data-sct-surface="speak"] .sc .sc-messageBar .alert.alert-error {
+html[data-sct-tokens][data-sct-surface="speak"] .sc .sc-messageBar .alert.alert-error,
+html[data-sct-tokens][data-sct-surface="speak"] .sc .sc-messageBar .alert.alert-error:hover {
   background-color: var(--sct-error-bg, color-mix(in srgb, #f8c9c4 28%, var(--sct-panel-bg)));
 }
-html[data-sct-tokens][data-sct-surface="speak"] .sc .sc-messageBar .alert.alert-info {
+html[data-sct-tokens][data-sct-surface="speak"] .sc .sc-messageBar .alert.alert-info,
+html[data-sct-tokens][data-sct-surface="speak"] .sc .sc-messageBar .alert.alert-info:hover {
   background-color: var(--sct-information-bg, color-mix(in srgb, #cfe3f7 28%, var(--sct-panel-bg)));
 }
 html[data-sct-tokens][data-sct-surface="speak"] .sc .sc-messageBar .alert .alert-ico-background {
@@ -177,7 +182,17 @@ html[data-sct-tokens][data-sct-surface="speak"] .btn.btn-primary {
   background-color: var(--sct-button-primary-bg);
   border-color: var(--sct-button-primary-bg);
 }
+/* hovered, focused and pressed: the theme's primary hover, not the map's accent. Each selector matches the map's
+   specificity and no more, so a theme's own `.btn-primary:hover` still wins. */
+html[data-sct-tokens][data-sct-surface="speak"] .btn-primary:is(:hover, :focus, :active),
+html[data-sct-tokens][data-sct-surface="speak"] .btn-primary:active:is(:hover, :focus) {
+  background-image: none;
+  background-color: var(--sct-button-primary-hover-bg);
+  border-color: var(--sct-button-primary-hover-bg);
+}
 html[data-sct-tokens][data-sct-surface="speak"] .btn-primary,
+html[data-sct-tokens][data-sct-surface="speak"] .btn-primary:is(:hover, :focus, :active),
+html[data-sct-tokens][data-sct-surface="speak"] .btn-primary:active:is(:hover, :focus),
 html[data-sct-tokens][data-sct-surface="speak"] .btn-primary * {
   color: var(--sct-button-primary-fg);
 }

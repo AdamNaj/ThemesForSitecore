@@ -569,8 +569,9 @@ html[data-sct-tokens][data-sct-surface="shell"] .scButton {
   border-color: var(--sct-button-border);
   color: var(--sct-button-fg);
 }
-html[data-sct-tokens][data-sct-surface="shell"] .scButton:hover {
+html[data-sct-tokens][data-sct-surface="shell"] .scButton:is(:hover, :active) {
   background-color: var(--sct-button-hover-bg);
+  border-color: var(--sct-button-border);
 }
 /* The primary frame is the fill shaded toward the panel's text, so a fill in the panel's own colour keeps a frame. */
 html[data-sct-tokens][data-sct-surface="shell"] .scButton.scButtonPrimary {
@@ -578,7 +579,7 @@ html[data-sct-tokens][data-sct-surface="shell"] .scButton.scButtonPrimary {
   border-color: color-mix(in srgb, var(--sct-button-primary-bg) 70%, var(--sct-panel-fg));
   color: var(--sct-button-primary-fg);
 }
-html[data-sct-tokens][data-sct-surface="shell"] .scButton.scButtonPrimary:hover {
+html[data-sct-tokens][data-sct-surface="shell"] .scButton.scButtonPrimary:is(:hover, :active) {
   background-color: var(--sct-button-primary-hover-bg);
 }
 /* The insert buttons on a folder's Folder tab and in a media folder (Folder.css, Media Folder Viewer.css) set an
