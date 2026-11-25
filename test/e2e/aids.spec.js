@@ -574,6 +574,132 @@ test("tree-keys: Escape puts the editor back, closed sections closed", async ({ 
   expect(await page.evaluate(() => document.getElementById("Section_Closed").className)).toBe("scEditorSectionCaptionCollapsed");
 });
 
+// a second field in Data, and a closed section with two more, which opens on a click as Sitecore's does
+const moreFields = (page) => page.evaluate(() => {
+  const field = (id, name) => `<table class="scEditorFieldMarker" id="${id}"><tr><td class="scEditorFieldMarkerInputCell"><div class="scEditorFieldLabel">${name}</div><input id="${id}_input" class="scContentControl" type="text"></td></tr></table>`;
+  document.querySelector(".scEditorFieldMarker").insertAdjacentHTML("afterend", field("Other", "Text - The page's body:"));
+  document.getElementById("EditorPanel1").insertAdjacentHTML("beforeend", `<div id="Section_Closed" class="scEditorSectionCaptionCollapsed" onclick="this.className='scEditorSectionCaptionExpanded'; this.nextElementSibling.style.display=''">Closed</div><table id="Section_Closed_controls" class="scEditorSectionPanel" style="display:none"><tr><td style="padding:20px">${field("Texture", "Texture")}${field("Width", "Width")}</td></tr></table>`);
+});
+const fieldsOnScreen = (page) => page.evaluate(() => [...document.querySelectorAll(".scEditorFieldMarker, .scEditorSectionCaptionExpanded, .scEditorSectionCaptionCollapsed")].filter((e) => e.getClientRects().length).map((e) => (e.querySelector(".scEditorFieldLabel")?.firstChild || e).textContent.trim()));
+const findMarks = (page) => page.evaluate(() => document.querySelectorAll("[data-sct-find-hide], [data-sct-find-open], [data-sct-find-at], [data-sct-find-path]").length);
+// the editor's tab bar, as Sitecore draws it with every item
+const TAB_BAR = '<div class="scEditorTabControlsHolder"><div class="scEditorTabControls"><span><a id="ContentEditorNavigator" href="#" class="scEditorHeaderNavigator scEditorHeaderButton scButton">Go</a></span></div></div>';
+
+test("tree-keys: a click on a field found, or beside it, picks it as Enter does: its section open, everything back", async ({ page }) => {
+  await page.goto(`${CE}?theme=fjord&needs=keyboard&aids=tree-keys`);
+  await ready(page);
+  await expect.poll(() => page.evaluate(() => !!document.querySelector("sct-tree-find"))).toBe(true);
+  await moreFields(page);
+  await page.click(".scEditorHeaderTitleHelp");
+  await page.keyboard.type("textu");
+  expect(await fieldsOnScreen(page)).toEqual(["Closed", "Texture"]);
+  await page.click("#Texture_input"); // in the closed section the search shows
+  await expect.poll(() => page.evaluate(() => document.getElementById("Section_Closed").className)).toBe("scEditorSectionCaptionExpanded");
+  expect(await findMarks(page)).toBe(0);
+  expect(await page.evaluate(() => document.querySelector("sct-tree-find").hidden)).toBe(true);
+  expect(await fieldsOnScreen(page)).toEqual(["Data", "Title - Please enter title of the item here:", "Text - The page's body:", "Closed", "Texture", "Width"]);
+  await page.waitForTimeout(250); // the click's own focus stays
+  expect(await page.evaluate(() => document.activeElement.id)).toBe("Texture_input");
+  // beside the field: the one the search shows, and the cursor goes into it
+  await page.click(".scEditorHeaderTitleHelp");
+  await page.keyboard.type("wid");
+  const box = await page.locator("#Section_Closed_controls").boundingBox();
+  await page.mouse.click(box.x + 6, box.y + 6);
+  await expect.poll(() => page.evaluate(() => document.activeElement.id)).toBe("Width_input");
+  expect(await findMarks(page)).toBe(0);
+});
+
+test("tree-keys: the magnifier in the tab bar opens a box whose phrase keeps the fields narrowed", async ({ page }) => {
+  await page.goto(`${CE}?theme=fjord&needs=keyboard&aids=tree-keys`);
+  await ready(page);
+  await expect.poll(() => page.evaluate(() => !!document.querySelector("sct-tree-find"))).toBe(true);
+  await moreFields(page);
+  await page.evaluate((bar) => document.getElementById("EditorTabs").insertAdjacentHTML("beforeend", bar), TAB_BAR);
+  const box = page.locator('sct-find[data-sct-find="fields"]');
+  await expect(box).toHaveCount(1);
+  await expect(box.locator("input")).toBeHidden();
+  // before the bar's buttons, Back, forward, expand and collapse's four among them, once
+  expect(await box.evaluate((el) => el === el.parentElement.firstElementChild)).toBe(true);
+  expect(await page.evaluate(() => document.querySelectorAll(".scEditorTabControls a[data-sct-sections]").length)).toBe(4);
+  await box.locator("button").first().click();
+  await expect(box.locator("input")).toBeFocused();
+  await page.keyboard.type("tex");
+  expect(await fieldsOnScreen(page)).toEqual(["Data", "Text - The page's body:", "Closed", "Texture"]);
+  expect(await box.locator("span").textContent()).toBe("2 of 4");
+  // a click in a field, and typing there, leave the fields narrowed
+  await page.click("#Texture_input");
+  await page.keyboard.type("xy");
+  expect(await page.inputValue("#Texture_input")).toBe("xy");
+  expect(await fieldsOnScreen(page)).toEqual(["Data", "Text - The page's body:", "Closed", "Texture"]);
+  // another item: the tab bar drawn again, a new field; the box is back with its phrase, the new field narrowed
+  await page.evaluate((bar) => {
+    document.querySelector(".scEditorTabControlsHolder").remove();
+    document.getElementById("EditorTabs").insertAdjacentHTML("beforeend", bar);
+    document.getElementById("Other").insertAdjacentHTML("afterend", '<table class="scEditorFieldMarker" id="Textile"><tr><td><div class="scEditorFieldLabel">Textile</div><input type="text"></td></tr></table><table class="scEditorFieldMarker" id="Height"><tr><td><div class="scEditorFieldLabel">Height</div><input type="text"></td></tr></table>');
+  }, TAB_BAR);
+  await expect(box).toHaveCount(1);
+  await expect.poll(() => fieldsOnScreen(page)).toEqual(["Data", "Text - The page's body:", "Textile", "Closed", "Texture"]);
+  expect(await box.locator("input").inputValue()).toBe("tex");
+  expect(await box.locator("span").textContent()).toBe("3 of 6");
+  // a letter typed beside the fields joins the phrase
+  await page.click(".scEditorHeaderTitleHelp");
+  await page.keyboard.type("u");
+  await expect(box.locator("input")).toBeFocused();
+  expect(await box.locator("input").inputValue()).toBe("texu");
+  expect(await fieldsOnScreen(page)).toEqual(["Closed", "Texture"]);
+  expect(await page.evaluate(() => document.querySelector("sct-tree-find").hidden)).toBe(true);
+  // X: the phrase gone, everything back, the field worked in picked: its section open, the cursor in it
+  await box.locator("button").last().click();
+  await expect.poll(() => page.evaluate(() => document.activeElement.id)).toBe("Texture_input");
+  expect(await page.evaluate(() => document.getElementById("Section_Closed").className)).toBe("scEditorSectionCaptionExpanded");
+  expect(await findMarks(page)).toBe(0);
+  await expect(box.locator("input")).toBeHidden();
+  expect(await fieldsOnScreen(page)).toContain("Height");
+});
+
+test("tree-keys: the magnifier over the tree opens a box whose phrase keeps the tree narrowed", async ({ page }) => {
+  await page.goto(`${CE}?theme=fjord&needs=keyboard&aids=tree-keys`);
+  await ready(page);
+  const box = page.locator('sct-find[data-sct-find="tree"]');
+  await expect(box).toHaveCount(1);
+  const tree = () => page.evaluate(() => {
+    const items = [...document.querySelectorAll('.scContentTree a[id^="Tree_Node_"]')].filter((a) => a.getClientRects().length);
+    return items.map((a) => a.textContent.trim() + (a.hasAttribute("data-sct-find-path") ? " (path)" : ""));
+  });
+  const at = () => page.evaluate(() => document.activeElement.textContent.trim());
+  await box.locator("button").first().click();
+  await expect(box.locator("input")).toBeFocused();
+  await page.keyboard.type("lay"); // LAYout, and media LibrArY
+  expect(await tree()).toEqual(["sitecore (path)", "Layout", "Media Library"]);
+  expect(await box.locator("span").textContent()).toBe("2 of 4");
+  await page.click("text=Layout"); // a click on an item leaves the tree narrowed
+  expect(await tree()).toEqual(["sitecore (path)", "Layout", "Media Library"]);
+  // an item opened: its children are narrowed as they arrive
+  await page.evaluate(() => document.getElementById("Tree_Node_4").parentElement.insertAdjacentHTML("beforeend", '<div><div class="scContentTreeNode"><a id="Tree_Node_6" href="#" class="scContentTreeNodeNormal"><span>Images</span></a></div><div class="scContentTreeNode"><a id="Tree_Node_7" href="#" class="scContentTreeNodeNormal"><span>Playlists</span></a></div></div>'));
+  await expect.poll(tree).toEqual(["sitecore (path)", "Layout", "Media Library", "Playlists"]);
+  // Enter in the box goes to the first match; Down and Up step over what is hidden
+  await box.locator("input").focus();
+  await page.keyboard.press("Enter");
+  expect(await at()).toBe("Layout");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  expect(await at()).toBe("Playlists");
+  await page.keyboard.press("ArrowUp");
+  expect(await at()).toBe("Media Library");
+  // Backspace to nothing: everything back, the box still open
+  await box.locator("input").focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Backspace");
+  expect(await tree()).toEqual(["sitecore", "Content", "Layout", "Media Library", "Images", "Playlists"]);
+  await expect(box.locator("input")).toBeVisible();
+  await page.keyboard.type("ima");
+  expect(await tree()).toEqual(["sitecore (path)", "Media Library (path)", "Images"]);
+  await page.keyboard.press("Escape"); // the phrase gone, the tree back around the open item
+  expect(await tree()).toEqual(["sitecore", "Content", "Layout", "Media Library", "Images", "Playlists"]);
+  await expect(box.locator("input")).toBeHidden();
+  expect(await at()).toBe("Content");
+  expect(await findMarks(page)).toBe(0);
+});
+
 test("menus: focus moves into a menu that opens, and back to its opener when it closes", async ({ page }) => {
   await page.goto(`${CE}?theme=fjord`);
   await ready(page);

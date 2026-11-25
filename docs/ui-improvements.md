@@ -484,14 +484,15 @@ button.
 <!-- /shots:quiet-ribbon -->
 
 ### Type to search
-<!-- aid:tree-keys c8bc01baa8 -->
+<!-- aid:tree-keys 6b3743656f -->
 
 **What it is for.** Finding an item in a long tree with the arrows alone is slow, and Sitecore's search box leaves
 the tree. An item with dozens of fields has the same problem in the editor: finding one field means scrolling past
 the rest.
 
 **What changes.** Typing searches the part of the Content Editor you are in and narrows it to what matches. A small
-panel shows what you typed and how many match.
+panel shows what you typed and how many match. Two magnifiers open a filter box that does the same search and keeps
+it: one over the top right corner of the tree, one in the editor's tab bar, left of its buttons.
 
 - **In the content tree** (a tree item has focus, or you last clicked anywhere in the tree): it searches the items
   the tree has loaded, by name and by template name ("sample" finds every Sample Item). Matching items stay, with the
@@ -516,13 +517,30 @@ panel shows what you typed and how many match.
 - Enter picks the match: everything shows again, with the match in the middle of the view. A tree item opens, as
   Enter always does; in the editor the cursor goes into the field (in a rich text field, its editor box), and a
   section that was closed opens as it does when you click it, so it stays open for you next time.
-- Clicking an item in the narrowed tree opens it, as Enter does.
+- Clicking an item in the narrowed tree opens it, as Enter does. Clicking a field the search found, or the space
+  beside it, picks that field as Enter does: everything shows again, the field in the middle of the view, its
+  section open and staying open. A click into a rich text field's frame counts too.
 - Escape puts everything back as it was, closed sections closed; Left, Right or a click elsewhere do too.
 - The tree search covers the items the tree has loaded: open a node to search inside it.
 
+**The filter boxes.** Click a magnifier and it opens into a rounded box; type a phrase.
+
+- For as long as the phrase is there, its part shows only what matches: you can click into the fields left and edit
+  them, open another item (its fields are narrowed the same way) or open tree items (their children are narrowed as
+  they load). The box says how many match ("3 of 24").
+- Enter or Down in the box goes to the first match: the tree item, or the cursor into the field. In the narrowed
+  tree, Down and Up step over what is hidden.
+- The X in the box, or Escape, takes the phrase out and folds the box back to its magnifier. Everything shows
+  again; a field you worked in meanwhile is in the middle of the view with its section open, and the tree comes
+  back around the open item.
+- Letters typed outside the box, in a part its phrase has narrowed, join the phrase.
+- Typing a phrase does not mark the item as changed.
+
 **What a screen reader says.** Each tree match as focus lands on it; for fields, which focus does not move to, the
 panel says the field shown, its type and the count ("Title · Single-Line Text · 1 of 3"); for a tree match it says
-the item's template. "No match" when nothing matches.
+the item's template. "No match" when nothing matches. Each magnifier is a button named "Filter the tree" or "Filter
+the fields" that says whether its box is open; the box has the same name, its count is read as it changes, and its X
+is "Close the filter".
 
 <!-- shots:tree-keys -->
 **On:** by default, under every theme and Native · **Where:** the Desktop and Content Editor
@@ -541,6 +559,16 @@ the item's template. "No match" when nothing matches.
 
 ![Type to search, in the editor, on](ui-improvements/field-search-on.png)
 <!-- /shots:field-search -->
+
+<!-- shots:field-filter -->
+**Off**
+
+![The fields' filter box, off](ui-improvements/field-filter-off.png)
+
+**On**
+
+![The fields' filter box, on](ui-improvements/field-filter-on.png)
+<!-- /shots:field-filter -->
 
 ## Back where you left off
 

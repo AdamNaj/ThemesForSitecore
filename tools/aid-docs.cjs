@@ -101,7 +101,8 @@ const SCENES = {
     }),
   },
   // the same aid in the editor: a click where nothing takes focus, then letters
-  "field-search": { aid: "tree-keys", title: "Type to search, in the editor", path: CE(HOME), setup: async (page) => { const r = await page.locator(".scEditorPanel").first().boundingBox(); await page.mouse.click(r.x + r.width - 30, r.y + 60); await page.keyboard.type("dis"); }, shot: "#ContentEditor", max: [760, 620] },
+  "field-search": { aid: "tree-keys", title: "Type to search, in the editor", path: CE(HOME), setup: async (page) => { const r = await page.locator(".scEditorPanel").first().boundingBox(); await page.mouse.click(r.x + 420, r.y + 60); await page.keyboard.type("dis"); }, shot: "#ContentEditor", max: [760, 620] },
+  "field-filter": { aid: "tree-keys", title: "The fields' filter box", path: CE(HOME), setup: async (page) => { const find = page.locator('sct-find[data-sct-find="fields"] button').first(); if (await find.count()) { await find.click(); await page.keyboard.type("dis"); } }, shot: "#ContentEditor", max: [760, 620] },
   "where-am-i": { path: CE(HOME), shot: ".scEditorHeader", pad: 6, max: [700, 140] },
   "not-just-colour": {
     path: CE(HOME),
