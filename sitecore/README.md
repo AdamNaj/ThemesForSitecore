@@ -50,6 +50,11 @@ Building the second needs Web Deploy (`msdeploy.exe`, 3.6 or later) on the machi
   (`SitecoreThemes.Theme`, `SitecoreThemes.Hue` as one hue per theme in JSON, `SitecoreThemes.Environment`,
   `SitecoreThemes.Phase`, `SitecoreThemes.Scheme`, and `SitecoreThemes.Title`, `.Tint` and `.Mode` stored as `v:<value>` so an empty
   choice of the user's own differs from none, `SitecoreThemes.Accessibility` as JSON).
+- It answers two read-only questions for Item info, for users signed in to the Sitecore client:
+  `GET /sitecore/shell/sitecore-themes/location?db=&id=` (whether an item is stored in the database, the resource
+  files or both) and `GET /sitecore/shell/sitecore-themes/url?db=&id=&lang=` (the item's page on the website: the
+  site from Sitecore's own list of sites, the URL from its link manager; `{"site":null,"url":null}` for an item
+  outside every site or without a layout). The browser extension asks them too, where the module is deployed.
 - `sct.js` is built from the extension's shared files (`extension/lib/engine.js`, `detect.js`, `settings.js`,
   `files.js`, the colour maps, `themes/themes.js`, the themes' DOM modules and the accessibility aids in
   `lib/aids/`), the popup's picker

@@ -224,7 +224,7 @@ Desktop, for an empty Desktop). Outside a Content Editor they keep the browser's
 <!-- /shots:section-toggle -->
 
 ### Item info
-<!-- aid:item-info c23865d841 -->
+<!-- aid:item-info dc556b91fc -->
 
 **What it is for.** When an item was last changed, by whom, and whether it is live are spread over the Statistics
 section (hidden with the standard fields), the version menu and the web database. Copying an item's ID or opening the
@@ -255,11 +255,20 @@ cleanup`). The module is asked first, then SPE's item source service; with neith
 **Copy** opens a menu of the item's and its template's name, path and ID; picking one copies it. **Navigate** opens a
 menu of the item's template and the templates it inherits from, nested, with Sitecore's own (under
 /sitecore/templates/System) left out; picking one opens it in the Content Editor.
+For an item that has a page, Navigate starts with a **Website** group: one entry that opens the page in a new tab, in
+the language open in the editor, with its address beside it. With the Sitecore module deployed the entry is named after
+the site ("website") and the address is the one Sitecore itself would link to: the module finds the site in Sitecore's
+own list of sites (SXA's among them) whose start item the item is or sits under, and Sitecore's link manager writes the
+URL, at the site's `targetHostName` where it has one and on this server otherwise. Items outside every site, or without
+a layout, get no entry. Without the module the entry reads "This server" and uses Sitecore's item ID link
+(`/?sc_itemid=...&sc_mode=normal`): it shows for every item under /sitecore/content, with a layout or not, and opens in
+whichever site the server's host name resolves to. A screen reader hears that the entry opens in a new tab.
 
 The panel never holds up the editor: the pills fill in once the browser is idle, from the version list Sitecore shows
 under the version button, the publishing settings, the module or SPE (for where the item is stored) and the workflow menu
-only when web lacks the version that would go live; Navigate asks for the template's inheritance only when it opens. Copy reads Quick Info, already in the page; with Quick Info switched off
-there is no template to copy or open, so Navigate is left out.
+only when web lacks the version that would go live; the page's address is asked for then too, and Navigate asks for the
+template's inheritance only when it opens. Copy reads Quick Info, already in the page; with Quick Info switched off
+there is no template to copy or open, so Navigate is left out unless the module finds the item a page.
 
 Both buttons are menu buttons: Enter, Space or Down opens the menu with focus on its first entry, the arrows, Home and
 End move, and Escape closes it with focus back on its button. A screen reader hears "Copied" after a copy.

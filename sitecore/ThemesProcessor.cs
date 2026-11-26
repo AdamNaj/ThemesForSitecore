@@ -11,7 +11,13 @@ using Sitecore.Configuration;
 using Sitecore.Data;
 using Sitecore.Data.DataProviders;
 using Sitecore.Data.DataProviders.ItemLocations;
+using Sitecore.Globalization;
+using Sitecore.IO;
+using Sitecore.Links;
+using Sitecore.Links.UrlBuilders;
 using Sitecore.Pipelines.HttpRequest;
+using Sitecore.Sites;
+using Sitecore.Web;
 
 namespace SitecoreThemes
 {
@@ -23,6 +29,7 @@ namespace SitecoreThemes
         public const string Base = "/sitecore modules/SitecoreThemes/";
         public const string SavePath = "/sitecore/shell/sitecore-themes/save";
         public const string LocationPath = "/sitecore/shell/sitecore-themes/location";
+        public const string UrlPath = "/sitecore/shell/sitecore-themes/url";
         static readonly Regex DbName = new Regex("^[A-Za-z0-9_.-]{1,40}$");
         const string ThemeKey = "SitecoreThemes.Theme";
         const string HueKey = "SitecoreThemes.Hue";
@@ -75,6 +82,12 @@ namespace SitecoreThemes
             if (path.Equals(LocationPath, StringComparison.OrdinalIgnoreCase))
             {
                 Location(context);
+                args.AbortPipeline();
+                return;
+            }
+            if (path.Equals(UrlPath, StringComparison.OrdinalIgnoreCase))
+            {
+                Url(context);
                 args.AbortPipeline();
                 return;
             }
@@ -260,10 +273,7 @@ namespace SitecoreThemes
         // another site can neither change anything through it nor read it.
         static void Location(HttpContextBase context)
         {
-            var user = Sitecore.Context.User;
-            var client = user != null && user.IsAuthenticated && (user.IsAdministrator || user.IsInRole("sitecore\\Sitecore Client Users"));
-            var name = context.Request.QueryString["db"];
-            var db = client && name != null && DbName.IsMatch(name) ? Factory.GetDatabase(name, false) : null;
+            var db = ClientDb(context);
             var composite = db?.GetDataProviders().FirstOrDefault() as CompositeDataProvider;
             ID id;
             AggregatedItemLocations at = null;
@@ -276,6 +286,76 @@ namespace SitecoreThemes
                 context.Response.Cache.SetCacheability(HttpCacheability.NoCache);
                 context.Response.Write(new JavaScriptSerializer().Serialize(new { resource = at.IsResource(), sql = at.IsSql() }));
             }
+            context.ApplicationInstance.CompleteRequest();
+        }
+
+        // The database ?db= names, for a user signed in to the Sitecore client; null for anyone else.
+        static Database ClientDb(HttpContextBase context)
+        {
+            var user = Sitecore.Context.User;
+            var client = user != null && user.IsAuthenticated && (user.IsAdministrator || user.IsInRole("sitecore\\Sitecore Client Users"));
+            var name = context.Request.QueryString["db"];
+            return client && name != null && DbName.IsMatch(name) ? Factory.GetDatabase(name, false) : null;
+        }
+
+        static string StartPath(SiteInfo site) => FileUtil.MakePath(site.RootPath, site.StartItem).TrimEnd('/');
+
+        // GET ?db=master&id={...}&lang=en: the item's page on the website, {"site":"website","url":"https://..."} (Item
+        // info's Navigate menu), or {"site":null,"url":null} for an item with no page: one outside every site, or
+        // without a layout. The site is the one in Sitecore's own list (its site providers', so SXA's too) whose start
+        // item the item is, or sits under: the deepest such start item, and among sites sharing it the one in the item's
+        // language, else the first. Sitecore's own sites (isInternal) and the core database have no pages. The link
+        // manager writes the URL, so it follows the site's scheme, virtual folder and language, and the link provider's
+        // settings; its host is the site's targetHostName where it has one, else this server's. 404 as for Location.
+        // Read-only, and a plain JSON object.
+        // A site is matched by path alone: Sitecore's resolver also wants the site's language to be the item's
+        // (Rendering.SiteResolvingMatchCurrentLanguage), which would leave a site's other languages without a link.
+        static void Url(HttpContextBase context)
+        {
+            var db = ClientDb(context);
+            if (db == null)
+            {
+                context.Response.StatusCode = 404;
+                context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+            ID id;
+            Language lang;
+            var item = db.Name != "core" && ID.TryParse(context.Request.QueryString["id"], out id)
+                && Language.TryParse(context.Request.QueryString["lang"] ?? "", out lang) ? db.GetItem(id, lang) : null;
+            SiteInfo site = null;
+            // a layout for any device counts
+            if (item != null && (item[Sitecore.FieldIDs.FinalLayoutField] != "" || item[Sitecore.FieldIDs.LayoutField] != ""))
+            {
+                var path = item.Paths.FullPath + "/";
+                site = SiteContextFactory.Sites
+                    .Where(s => !s.IsInternal && !string.IsNullOrEmpty(s.RootPath) && !string.IsNullOrEmpty(s.StartItem)
+                        && path.StartsWith(StartPath(s) + "/", StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(s => StartPath(s).Length)
+                    .ThenByDescending(s => string.Equals(s.Language, item.Language.Name, StringComparison.OrdinalIgnoreCase))
+                    .FirstOrDefault();
+            }
+            string url = null;
+            if (site != null)
+            {
+                // Written inside the site, as one of its own pages would write it: SXA picks the link provider by the
+                // context site, and a project's URL builder may read it too (one put this request's own site's folder,
+                // /sitecore/shell, in front of the path). In normal mode, whatever mode the user last had the site in,
+                // so no sc_mode lands in the link; and in the item's database, so the builder finds the item it is given.
+                var target = new SiteContext(site);
+                target.SetDisplayMode(DisplayMode.Normal, DisplayModeDuration.Temporary);
+                using (new SiteContextSwitcher(target))
+                using (new DatabaseSwitcher(item.Database))
+                    url = LinkManager.GetItemUrl(item, new ItemUrlBuilderOptions { Site = target, SiteResolving = false, AlwaysIncludeServerUrl = true, Language = item.Language });
+                // a site also bound to this server's host name gets this server from the link manager: its public host
+                // is the one asked for here
+                Uri built;
+                if (!string.IsNullOrEmpty(site.TargetHostName) && Uri.TryCreate(url, UriKind.Absolute, out built))
+                    url = new UriBuilder(built) { Host = site.TargetHostName.Split(':')[0] }.Uri.AbsoluteUri;
+            }
+            context.Response.ContentType = "application/json";
+            context.Response.Cache.SetCacheability(HttpCacheability.NoCache);
+            context.Response.Write(new JavaScriptSerializer().Serialize(new { site = url == null ? null : site.Name, url }));
             context.ApplicationInstance.CompleteRequest();
         }
 

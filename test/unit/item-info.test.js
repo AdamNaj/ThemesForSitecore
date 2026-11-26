@@ -100,3 +100,35 @@ test("item-info: where the item is stored comes from the module, else from SPE",
     globalThis.fetch = real;
   }
 });
+
+test("item-info: the item's page comes from the module, else Sitecore's item ID link for a content item", async () => {
+  const { page } = globalThis.SCT.itemInfo;
+  const doc = { location: { origin: "https://cm" } };
+  const item = { db: "master", id: "{AB86861A-6030-46C5-B394-E8F99E8B87DB}", lang: "da" };
+  const json = (body) => ({ ok: true, headers: { get: () => "application/json; charset=utf-8" }, json: async () => body });
+  const missing = { ok: false, headers: { get: () => "text/html" } };
+  const real = globalThis.fetch;
+  const asked = [];
+  const answer = (module) => (globalThis.fetch = async (u) => (asked.push(u), module()));
+  try {
+    answer(() => json({ site: "website", url: "https://www.example.com/da/about" }));
+    assert.deepEqual(await page(doc, item, "/sitecore/content/Home/About"), { site: "website", url: "https://www.example.com/da/about" });
+    assert.equal(asked.at(-1), "https://cm/sitecore/shell/sitecore-themes/url?db=master&id=%7BAB86861A-6030-46C5-B394-E8F99E8B87DB%7D&lang=da");
+    // the module's no stands, and so does a link that is not a web address
+    answer(() => json({ site: null, url: null }));
+    assert.equal(await page(doc, item, "/sitecore/content/Home/Data"), null);
+    answer(() => json({ site: "x", url: "javascript:alert(1)" }));
+    assert.equal(await page(doc, item, "/sitecore/content/Home"), null);
+    // no module: content items only, never the core database
+    answer(() => missing);
+    assert.deepEqual(await page(doc, item, "/sitecore/content/Home/About"), { site: "", url: "https://cm/?sc_itemid=%7BAB86861A-6030-46C5-B394-E8F99E8B87DB%7D&sc_mode=normal&sc_lang=da" });
+    assert.equal(await page(doc, item, "/sitecore/templates/Sample/Sample Item"), null);
+    assert.equal(await page(doc, item, "/sitecore/content"), null);
+    assert.equal(await page(doc, item, ""), null); // Quick Info off
+    assert.equal(await page(doc, { ...item, db: "core" }, "/sitecore/content/Home"), null);
+    answer(() => Promise.reject(new TypeError("network")));
+    assert.equal((await page(doc, item, "/sitecore/content/Home")).site, "");
+  } finally {
+    globalThis.fetch = real;
+  }
+});

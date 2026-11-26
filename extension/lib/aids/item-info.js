@@ -6,7 +6,8 @@
 // icon left of the Modified pill says whether the item is stored in the items as resources files, the database, or both
 // (a database copy hiding the resource item, in amber), in its tooltip; Copy puts the item's or its template's name, path or ID on the clipboard, and Navigate
 // opens its template, or one of the templates that template inherits from (Sitecore's own, under
-// /sitecore/templates/System, left out).
+// /sitecore/templates/System, left out), and, for an item with a page on the website, that page in a new tab: at the
+// site's own address with the Sitecore module deployed, else by its ID on this server.
 // Nothing here holds up the editor: the chips fill in once the browser is idle, from the version list Sitecore shows
 // under the ribbon's version button (Gallery.Versions, once for the content database and once for web), the item's
 // Publishing Settings dialog opened read-only (SetPublishing), and, when web lacks the version that would go live, the
@@ -244,6 +245,21 @@
       || get(`${doc.location.origin}/-/script/itemsource/${item.db}/?${new URLSearchParams({ id: item.id })}`);
   }
 
+  // The item's page on the website, { site, url }, or null for an item without one. The Sitecore module finds the site
+  // in Sitecore's own list and has its link manager write the URL (sitecore/ThemesProcessor.cs Url); what it says
+  // stands, a no included. Without the module, an item under /sitecore/content (path: its path from Quick Info) gets
+  // Sitecore's item ID link on this server, with no site named.
+  // That link shows for any content item, with a layout or not, and opens in whichever site this server's host name
+  // resolves to; only the module knows the site and the layout.
+  async function page(doc, item, path, signal) {
+    const { origin } = doc.location;
+    const said = await fetch(`${origin}/sitecore/shell/sitecore-themes/url?${new URLSearchParams({ db: item.db, id: item.id, lang: item.lang })}`, { credentials: "include", signal })
+      .then((r) => (r.ok && /json/.test(r.headers.get("content-type") || "") ? r.json() : null), () => null);
+    if (said) return /^https?:\/\//i.test(said.url) ? { site: String(said.site || ""), url: said.url } : null;
+    if (item.db === "core" || !/^\/sitecore\/content\/./i.test(path || "")) return null;
+    return { site: "", url: `${origin}/?${new URLSearchParams({ sc_itemid: item.id, sc_mode: "normal", sc_lang: item.lang })}` };
+  }
+
   // The Stored pill for location() at: a database copy over an items-as-resources item is the one to warn about, since
   // it hides whatever newer version a module or an upgrade ships in its resource files.
   function stored(at, db) {
@@ -315,13 +331,14 @@
   }
 
   // the chips' facts, once the browser has a moment
-  function load(ctx, header, status, item) {
+  function load(ctx, header, status, item, site) {
     if (loading) loading.abort();
     const ctrl = (loading = new AbortController());
     const win = ctx.doc.defaultView;
     const later = win.requestIdleCallback ? (fn) => win.requestIdleCallback(fn, { timeout: 1500 }) : (fn) => win.setTimeout(fn, 200);
     later(async () => {
       if (ctrl.signal.aborted) return;
+      site(); // asked now, so Navigate has it when it opens
       const [mod, pub] = status.children;
       const [mine, web, settings, where] = await Promise.allSettled([
         gallery(ctx.doc, item, item.db, ctrl.signal),
@@ -500,13 +517,30 @@
     });
   }
 
-  function navigateMenu(ctx, button, item, f) {
+  // f: Quick Info's facts, null without it; site: the item's page, as page() promises it
+  function navigateMenu(ctx, button, item, f, site) {
     const { doc } = ctx;
     const open = (id) => () => {
       m.close();
       setTimeout(() => SCT.gotoItem(doc, id));
     };
     const m = menu(ctx, button, "Navigate", (m) => {
+      // the page first, in a new tab: the site's name where the module gave one
+      site().then((p) => {
+        if (!p || !m.isConnected) return;
+        const g = group(doc, m, "Website");
+        m.prepend(g);
+        entry(doc, g, p.site || "This server", p.url, () => {
+          m.close();
+          doc.defaultView.open(p.url, "_blank", "noopener");
+        });
+        const b = g.querySelector("button");
+        b.setAttribute("aria-description", "Opens in a new tab");
+        // the menu's first entry now: it takes focus, unless the arrows or the pointer have moved on already
+        const at = [...m.querySelectorAll('[role="menuitem"]')].indexOf(doc.activeElement);
+        if (at < 2) b.focus();
+      });
+      if (!f || !f.tid) return;
       const t = group(doc, m, "Template");
       entry(doc, t, f.tname, f.tpath.replace(/^\/sitecore\/templates\//i, "").slice(0, -f.tname.length - 1), open(f.tid));
       m.querySelector('[role="menuitem"]').focus();
@@ -545,13 +579,12 @@
     const copyButton = button(doc, ICONS.copy, "Copy", `sct-item-copy-${n}`);
     actions.append(copyButton);
     const f = facts(doc, item);
-    let navButton = null;
-    if (f && f.tid) {
-      navButton = button(doc, ICONS.template, "Navigate", `sct-item-nav-${n}`);
-      actions.append(navButton);
-    }
-    for (const [b, open] of [[copyButton, () => copyMenu(ctx, copyButton, item)], [navButton, () => navigateMenu(ctx, navButton, item, facts(doc, item))]]) {
-      if (!b) continue;
+    // Navigate: there with a template to open (Quick Info's), or once the item turns out to have a page
+    const navButton = button(doc, ICONS.template, "Navigate", `sct-item-nav-${n}`);
+    if (f && f.tid) actions.append(navButton);
+    let asked = null;
+    const site = () => asked || (asked = page(doc, item, f && f.path).catch(() => null));
+    for (const [b, open] of [[copyButton, () => copyMenu(ctx, copyButton, item)], [navButton, () => navigateMenu(ctx, navButton, item, facts(doc, item), site)]]) {
       const toggle = () => (b.getAttribute("aria-expanded") === "true" ? doc.getElementById(b.getAttribute("aria-controls"))?.close() : open());
       b.addEventListener("click", toggle);
       b.addEventListener("keydown", (e) => {
@@ -562,7 +595,7 @@
     }
     panel.append(status, actions);
     header.insertBefore(panel, header.firstChild); // floated right, first: it sits at the top
-    load(ctx, header, status, item);
+    load(ctx, header, status, item, () => site().then((p) => p && !navButton.isConnected && actions.append(navButton)));
   }
 
   // the menus' look, shared with the field menu (field-menu.js)
@@ -608,7 +641,7 @@ sct-item-menu [data-done] sct-item-value>svg path{stroke-dasharray:14;animation:
   const CHEVRON_CSS = `:is(sct-item-info button,[data-sct-field-menu])>svg:last-child{transition:transform .18s cubic-bezier(.16,1,.3,1)}
 :is(sct-item-info button,[data-sct-field-menu])[aria-expanded="true"]>svg:last-child{transform:rotate(180deg)}`;
 
-  SCT.itemInfo = { published, candidate, when, stored, location }; // for the unit tests
+  SCT.itemInfo = { published, candidate, when, stored, location, page }; // for the unit tests
   SCT.itemMenu = { menu, group, entry, copy, copied, css: `${MENU_CSS}\n${CHEVRON_CSS}`, down: ICONS.down, icons: ICONS };
 
   SCT.registerAid("item-info", {
