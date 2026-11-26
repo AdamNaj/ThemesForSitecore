@@ -135,6 +135,25 @@ test("a CSS-only aid's rules are in the page while it runs, and gone after", asy
   await expect.poll(css).not.toContain("body{outline:3px solid red}");
 });
 
+test("rows the aids add above the view leave the editor's scroll offset where Sitecore put it", async ({ page }) => {
+  await page.goto(URL);
+  await ready(page);
+  await expect.poll(() => titles(page)).toEqual(NAMED);
+  const top = await page.evaluate(() => {
+    const panel = document.createElement("div");
+    panel.className = "scEditorPanel";
+    panel.style.cssText = "height:200px;overflow:auto";
+    panel.innerHTML = "<p style='height:150px;margin:0'></p>".repeat(20);
+    document.body.append(panel);
+    panel.scrollTop = 1000;
+    const row = document.createElement("div");
+    row.style.height = "80px";
+    panel.prepend(row);
+    return panel.scrollTop;
+  });
+  expect(top).toBe(1000);
+});
+
 // One aid fixture, the way every aid is held to the spec's section 5: themed, check() holds; another pass changes
 // nothing; after rerender() (Sitecore replacing the markup) check() holds again; unloading the engine leaves the
 // body exactly as it was.

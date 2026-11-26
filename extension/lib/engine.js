@@ -971,8 +971,13 @@
     // CSS-only aids (an aid's `css`), all of them in one owned <style>, in the layer the font and spacing use;
     // sct-ext:<path> is a packaged file (glyphs/), as in a theme's CSS; the colours it names are turned by the site's
     // tuning as the theme's tokens are (settings.js toneHex)
+    // Sitecore opens the next item at the editor's old scroll offset (Sitecore.js restoreScrollPosition), so the same
+    // field is in view. The aids add their rows after that; scroll anchoring moved the offset down by the height of
+    // those above the view, on every item, so the field drifted further off each time. No anchoring while aids run.
+    const NO_ANCHOR = ".scEditorPanel{overflow-anchor:none}";
+
     function aidsCss(ids) {
-      const css = SCT.settings.toneHex(ids.map((id) => SCT.aidModules[id].css).filter(Boolean).join("\n"), aidTone)
+      const css = SCT.settings.toneHex([ids.length ? NO_ANCHOR : "", ...ids.map((id) => SCT.aidModules[id].css)].filter(Boolean).join("\n"), aidTone)
         .replace(/url\(\s*(['"]?)sct-ext:/g, (m, q) => `url(${q}${host.url("")}`);
       let style = doc.querySelector("style[data-sct-aids]");
       if (!css) return style?.remove();
