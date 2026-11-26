@@ -493,7 +493,7 @@ button.
 <!-- /shots:quiet-ribbon -->
 
 ### Type to search
-<!-- aid:tree-keys 6b3743656f -->
+<!-- aid:tree-keys cf35a67b98 -->
 
 **What it is for.** Finding an item in a long tree with the arrows alone is slow, and Sitecore's search box leaves
 the tree. An item with dozens of fields has the same problem in the editor: finding one field means scrolling past
@@ -536,9 +536,13 @@ it: one over the top right corner of the tree, one in the editor's tab bar, left
 
 - For as long as the phrase is there, its part shows only what matches: you can click into the fields left and edit
   them, open another item (its fields are narrowed the same way) or open tree items (their children are narrowed as
-  they load). The box says how many match ("3 of 24").
-- Enter or Down in the box goes to the first match: the tree item, or the cursor into the field. In the narrowed
-  tree, Down and Up step over what is hidden.
+  they load).
+- While you are in the box, one match is outlined, the first one to begin with, and the box says which it is of how
+  many ("2 of 5"). Down moves to the next match and Up to the previous one, round again from the end.
+- Enter picks the outlined match, and the phrase stays. A tree item opens, as a click opens it, and takes focus; a
+  field comes to the middle of the view with the cursor in it, its section opened if it was closed.
+- With focus on an item of the narrowed tree, Down and Up go from match to match as well, past the faded paths, and
+  Enter opens the item, as always.
 - The X in the box, or Escape, takes the phrase out and folds the box back to its magnifier. Everything shows
   again; a field you worked in meanwhile is in the middle of the view with its section open, and the tree comes
   back around the open item.
@@ -548,8 +552,8 @@ it: one over the top right corner of the tree, one in the editor's tab bar, left
 **What a screen reader says.** Each tree match as focus lands on it; for fields, which focus does not move to, the
 panel says the field shown, its type and the count ("Title · Single-Line Text · 1 of 3"); for a tree match it says
 the item's template. "No match" when nothing matches. Each magnifier is a button named "Filter the tree" or "Filter
-the fields" that says whether its box is open; the box has the same name, its count is read as it changes, and its X
-is "Close the filter".
+the fields" that says whether its box is open; the box has the same name, and as the outlined match changes it reads
+the match's name and the count ("Title · 2 of 5"); its X is "Close the filter".
 
 <!-- shots:tree-keys -->
 **On:** by default, under every theme and Native · **Where:** the Desktop and Content Editor

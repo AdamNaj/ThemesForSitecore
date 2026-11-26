@@ -644,7 +644,25 @@ test("tree-keys: the magnifier in the tab bar opens a box whose phrase keeps the
   await expect(box.locator("input")).toBeFocused();
   await page.keyboard.type("tex");
   expect(await fieldsOnScreen(page)).toEqual(["Data", "Text - The page's body:", "Closed", "Texture"]);
-  expect(await box.locator("span").textContent()).toBe("2 of 4");
+  // the first match is the one shown; Down and Up move it, round from the end, and focus stays in the box
+  const shown = () => page.evaluate(() => [...document.querySelectorAll("[data-sct-find-at]")].map((e) => e.id).join());
+  expect(await box.locator("span").textContent()).toBe("Text · 1 of 2");
+  expect(await shown()).toBe("Other");
+  await page.keyboard.press("ArrowDown");
+  expect(await box.locator("span").textContent()).toBe("Texture · 2 of 2");
+  expect(await shown()).toBe("Texture");
+  await page.keyboard.press("ArrowDown");
+  expect(await shown()).toBe("Other");
+  await page.keyboard.press("ArrowUp");
+  expect(await shown()).toBe("Texture");
+  await expect(box.locator("input")).toBeFocused();
+  // Enter picks it: its section open, the cursor in it, in the middle of the view; the phrase stays
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() => document.activeElement.id)).toBe("Texture_input");
+  expect(await page.evaluate(() => document.getElementById("Section_Closed").className)).toBe("scEditorSectionCaptionExpanded");
+  expect(await shown()).toBe("");
+  expect(await box.locator("input").inputValue()).toBe("tex");
+  expect(await fieldsOnScreen(page)).toEqual(["Data", "Text - The page's body:", "Closed", "Texture"]);
   // a click in a field, and typing there, leave the fields narrowed
   await page.click("#Texture_input");
   await page.keyboard.type("xy");
@@ -659,7 +677,7 @@ test("tree-keys: the magnifier in the tab bar opens a box whose phrase keeps the
   await expect(box).toHaveCount(1);
   await expect.poll(() => fieldsOnScreen(page)).toEqual(["Data", "Text - The page's body:", "Textile", "Closed", "Texture"]);
   expect(await box.locator("input").inputValue()).toBe("tex");
-  expect(await box.locator("span").textContent()).toBe("3 of 6");
+  expect(await box.locator("span").textContent()).toBe("3 of 3");
   // a letter typed beside the fields joins the phrase
   await page.click(".scEditorHeaderTitleHelp");
   await page.keyboard.type("u");
@@ -690,21 +708,43 @@ test("tree-keys: the magnifier over the tree opens a box whose phrase keeps the 
   await expect(box.locator("input")).toBeFocused();
   await page.keyboard.type("lay"); // LAYout, and media LibrArY
   expect(await tree()).toEqual(["sitecore (path)", "Layout", "Media Library"]);
-  expect(await box.locator("span").textContent()).toBe("2 of 4");
-  await page.click("text=Layout"); // a click on an item leaves the tree narrowed
+  expect(await box.locator("span").textContent()).toBe("Layout · 1 of 2");
+  await page.click(".scContentTree >> text=Layout"); // a click on an item leaves the tree narrowed
   expect(await tree()).toEqual(["sitecore (path)", "Layout", "Media Library"]);
   // an item opened: its children are narrowed as they arrive
   await page.evaluate(() => document.getElementById("Tree_Node_4").parentElement.insertAdjacentHTML("beforeend", '<div><div class="scContentTreeNode"><a id="Tree_Node_6" href="#" class="scContentTreeNodeNormal"><span>Images</span></a></div><div class="scContentTreeNode"><a id="Tree_Node_7" href="#" class="scContentTreeNodeNormal"><span>Playlists</span></a></div></div>'));
   await expect.poll(tree).toEqual(["sitecore (path)", "Layout", "Media Library", "Playlists"]);
-  // Enter in the box goes to the first match; Down and Up step over what is hidden
+  // Down and Up in the box move the match shown, round from the end, and focus stays in the box
+  const shown = () => page.evaluate(() => [...document.querySelectorAll("[data-sct-find-at]")].map((e) => e.textContent.trim()).join());
+  await page.evaluate(() => {
+    window.opened = [];
+    document.querySelector(".scContentTree").addEventListener("click", (e) => { e.preventDefault(); window.opened.push(e.target.closest("a")?.textContent.trim()); });
+  });
   await box.locator("input").focus();
+  expect(await shown()).toBe("Layout");
+  await page.keyboard.press("ArrowDown");
+  expect(await shown()).toBe("Media Library");
+  expect(await box.locator("span").textContent()).toBe("Media Library · 2 of 3");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  expect(await shown()).toBe("Layout");
+  await page.keyboard.press("ArrowUp");
+  expect(await shown()).toBe("Playlists");
+  await expect(box.locator("input")).toBeFocused();
+  // Enter opens it, as a click does, and focus goes to it; the tree stays narrowed
   await page.keyboard.press("Enter");
-  expect(await at()).toBe("Layout");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowDown");
+  expect(await page.evaluate(() => window.opened)).toEqual(["Playlists"]);
   expect(await at()).toBe("Playlists");
+  expect(await shown()).toBe("");
+  expect(await tree()).toEqual(["sitecore (path)", "Layout", "Media Library", "Playlists"]);
+  // on an item, Down and Up go from match to match, past the faded path
   await page.keyboard.press("ArrowUp");
   expect(await at()).toBe("Media Library");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  expect(await at()).toBe("Playlists");
+  await page.keyboard.press("ArrowDown");
+  expect(await at()).toBe("Layout");
   // Backspace to nothing: everything back, the box still open
   await box.locator("input").focus();
   for (let i = 0; i < 3; i++) await page.keyboard.press("Backspace");

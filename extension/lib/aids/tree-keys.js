@@ -16,9 +16,11 @@
 // Two filter boxes do the same search and keep it: a magnifier in the editor's tab bar, left of its buttons, and one
 // over the tree's top right corner. A click opens it into a rounded box for a phrase, and its part stays narrowed to
 // the phrase for as long as it is there: through clicks, edits, another item opened, tree items opened. The box
-// counts the matches; Enter or Down goes to the first one; its X, or Escape, takes the phrase out and folds the box
-// back, with the field worked in meanwhile in the middle of the view, its section open. Typing outside a box, in a
-// part its phrase has narrowed, adds to the phrase. Sitecore has no search of either; its tree already has the
+// outlines one match and says which it is of how many; Down and Up in the box move to the next and the previous one,
+// and Enter picks it: the tree item opens and takes focus, the field comes to the middle of the view, its section
+// open, the cursor in it; the phrase stays. With focus on an item of a narrowed tree, Down and Up go from match to
+// match too. The box's X, or Escape, takes the phrase out and folds the box back, with the field worked in meanwhile
+// in the middle of the view, its section open. Typing outside a box, in a part its phrase has narrowed, adds to it. Sitecore has no search of either; its tree already has the
 // arrows, Home, End, Space and Delete, and Shift+F10 for its context menu. Nothing is removed or moved, only hidden.
 // Templates and field types are kept for the page's life; a template changed meanwhile shows on reload.
 (function (root) {
@@ -34,7 +36,7 @@
   const HIDE = "data-sct-find-hide"; // what the search leaves out
   const OPEN = "data-sct-find-open"; // a closed section shown for its matches, without telling Sitecore
   const PATH = "data-sct-find-path"; // a tree item above a match, kept as its path
-  const AT = "data-sct-find-at"; // the field match shown, which keeps no focus
+  const AT = "data-sct-find-at"; // the match shown that keeps no focus: a field, or a box's tree item
   const SEARCHING = "data-sct-tree-search"; // on the tree, while a search of it runs
   const HOST = "data-sct-find-host"; // on the tree's container: a column, the tree's filter box above the tree
   const BOX = "sct-find"; // a filter box: its magnifier and, once open, the phrase, the count and the close button
@@ -46,7 +48,8 @@
   const CLOSE = icon("M4.5 4.5l7 7M11.5 4.5l-7 7");
   const KEYS = /^(button|checkbox|radio|submit|reset|image|file|color|range)$/; // input types that take no text
   // document -> { mode, query, at, region, panel, tree, items: a search by typing; filters: the boxes' phrases;
-  // picked: the field worked in while the fields' box narrows them; extra, asked, queue, workers: what was learned }
+  // cur: the match each box shows; picked: the field worked in while the fields' box narrows them; extra, asked,
+  // queue, workers: what was learned }
   const searches = new WeakMap();
   const pages = new Map(); // a Sitecore dialog's address -> Promise of its page
 
@@ -214,6 +217,15 @@
       }, () => {});
   }
 
+  // the match to show: the one shown while it still matches (step 0), else the next one, or the previous one (step
+  // -1), from it in the whole list, so the order holds while the list narrows, and round again from its end
+  function pick(all, matches, from, step) {
+    if (!step && matches.includes(from)) return from;
+    const order = step < 0 ? [...all].reverse() : all;
+    const i = order.indexOf(from); // -1 for none: from the top
+    return [...order.slice(i + 1), ...order.slice(0, i + 1)].find((el) => matches.includes(el)) || null;
+  }
+
   // narrow the tree to the matches and the items above them; with none, to the item with focus and its path, faded,
   // since a hidden item loses focus and that would end a search by typing
   function narrowTree(tree, items, matches, at) {
@@ -242,14 +254,15 @@
 
   // a box's phrase: its part stays narrowed to what matches for as long as the phrase is there, the items and fields
   // that arrive later too (a closed tree item's children are not in the page, so every item there is one to search);
-  // the box counts the matches
-  function filter(s, doc, mode) {
-    if (s.mode === mode) return; // a search by typing has the part
+  // the box says which match it shows (the one from before, or the next or previous one for a step) of how many, and
+  // names it for a screen reader; the match is outlined while the keys are the box's
+  function filter(s, doc, mode, step) {
+    if (s.mode === mode) return null; // a search by typing has the part
     const tree = mode === "tree";
     const part = doc.querySelector(tree ? ".scContentTree" : EDITOR);
-    if (!part) return;
+    if (!part) return null;
     const q = s.filters[mode].toLowerCase();
-    let count = "";
+    let count = "", name = "", at = null;
     if (!q) unmark(part);
     else {
       // the items showing, and the ones only this search hides
@@ -258,9 +271,20 @@
       const matches = all.filter((el) => hit(s, el, tree, q));
       if (tree) narrowTree(part, all, matches, null);
       else narrowFields(doc, all, matches);
-      count = matches.length ? `${matches.length} of ${all.length}` : "No match";
+      at = pick(all, matches, s.cur[mode], step || 0);
+      const mine = !!doc.activeElement && doc.activeElement.matches(`${BOX}[data-sct-find="${mode}"] > input`);
+      for (const el of all) mark(el, AT, mine && el === at);
+      count = at ? `${matches.indexOf(at) + 1} of ${matches.length}` : "No match";
+      if (mine && at) name = `${tree ? text(at) : fieldName(at)} · `;
     }
-    for (const el of doc.querySelectorAll(`${BOX}[data-sct-find="${mode}"] > span`)) if (el.textContent !== count) el.textContent = count;
+    s.cur[mode] = at;
+    for (const el of doc.querySelectorAll(`${BOX}[data-sct-find="${mode}"] > span`)) {
+      if (el.textContent === name + count) continue;
+      const said = doc.createElement("i"); // the match's name, for a screen reader only
+      said.textContent = name;
+      el.replaceChildren(said, count);
+    }
+    return at;
   }
   const sticky = (s, doc) => {
     filter(s, doc, "tree");
@@ -278,13 +302,7 @@
     if (tree) narrowTree(s.tree, all, matches, s.at);
     else narrowFields(doc, all, matches);
     const from = s.at;
-    let at = matches.includes(from) && !step ? from : null;
-    if (!at && matches.length) {
-      // from the one before, in the whole list, so the order holds while the list narrows
-      const order = step < 0 ? [...all].reverse() : all;
-      const i = order.indexOf(from); // -1 for none: from the top
-      at = [...order.slice(i + 1), ...order.slice(0, i + 1)].find((el) => matches.includes(el));
-    }
+    const at = pick(all, matches, from, step);
     s.at = at || from;
     if (at && tree && doc.activeElement !== at) at.focus();
     if (!tree) for (const f of all) mark(f, AT, f === at);
@@ -374,19 +392,31 @@
       input.focus();
     });
     x.addEventListener("click", () => close(s, doc, el));
+    // the match shown, in view
+    const go = (step) => {
+      const at = filter(s, doc, mode, step);
+      if (at) at.scrollIntoView({ block: "nearest" });
+    };
     input.addEventListener("input", () => {
       s.filters[mode] = input.value.trim();
-      filter(s, doc, mode);
+      go(0);
     });
+    // the match is outlined while the keys are the box's
+    for (const type of ["focus", "blur"]) input.addEventListener(type, () => filter(s, doc, mode));
     input.addEventListener("keydown", (e) => {
       if (e.key === "Escape") return close(s, doc, el);
-      if (e.key !== "Enter" && e.key !== "ArrowDown") return;
+      const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+      if (!step && e.key !== "Enter") return;
       e.preventDefault(); // Enter would send Sitecore's form
-      if (!s.filters[mode]) return;
-      // to the first match: the tree item, or the field's control
-      const first = mode === "tree" ? [...doc.querySelectorAll(NODE)].find((a) => shown(a) && !a.hasAttribute(PATH)) : fieldsOf(doc).find(shown);
-      const to = first && (mode === "tree" ? first : control(first));
-      if (to) to.focus();
+      if (step) return go(step);
+      // Enter picks the match shown, and the phrase stays: the field as a search by typing picks it, the tree item
+      // opened as a click opens it, with focus on it
+      const at = s.cur[mode];
+      if (!at || !at.isConnected) return;
+      if (mode === "fields") return reveal(doc, at);
+      at.click();
+      at.focus({ preventScroll: true });
+      at.scrollIntoView({ block: "center" });
     });
     // the editor draws its tab bar again with every item: the phrase stays
     if (s.filters[mode]) {
@@ -402,11 +432,12 @@
     if (!s || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.key === "Shift" || e.key === "CapsLock") return;
     if (!s.mode) {
       const node = e.target.nodeType === 1 && e.target.closest(NODE);
-      // in a tree its box has narrowed, Down and Up step over what is hidden
+      // in a tree its box has narrowed, Down and Up go from one match to the next, past the faded paths
       if (node && s.filters.tree && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
         const rows = [...doc.querySelectorAll(NODE)].filter(shown);
-        const to = rows[rows.indexOf(node) + (e.key === "ArrowDown" ? 1 : -1)];
+        const to = pick(rows, rows.filter((a) => !a.hasAttribute(PATH)), node, e.key === "ArrowDown" ? 1 : -1);
         if (to) to.focus();
+        if (to) s.cur.tree = to;
         e.preventDefault();
         e.stopPropagation();
         return;
@@ -530,6 +561,7 @@ ${BOX} svg{display:block;pointer-events:none}
 ${BOX}>input{all:unset;box-sizing:border-box;flex:1 1 auto;width:0;min-width:0;height:100%;font:inherit;color:inherit;text-align:start;cursor:text;visibility:hidden;transition:width .15s ease}
 ${BOX}>input::placeholder{color:inherit;opacity:.55}
 ${BOX}>span{padding:0 4px;font-size:11px;opacity:.7}
+${BOX}>span>i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 ${BOX}:not([data-open])>:is(span,span+button),${BOX}>span:empty{display:none}
 ${BOX}[data-open]{border-color:color-mix(in srgb,currentColor 35%,transparent);background:color-mix(in srgb,currentColor 7%,transparent)}
 ${BOX}[data-open]:focus-within{border-color:var(--sct-accent,Highlight)}
@@ -546,7 +578,7 @@ ${BOX}[data-sct-find=tree][data-open]{align-self:stretch;margin:4px 6px}`)}`,
         panel.setAttribute("role", "status"); // read out: the field shown, the count, or No match
         panel.append(doc.createElement("b"), doc.createElement("span"));
         doc.body.append(panel);
-        s = { mode: null, query: "", at: null, region: null, panel, tree: null, items: [], filters: { tree: "", fields: "" }, picked: null, extra: new WeakMap(), asked: new WeakSet(), queue: [], workers: 0, again: 0, pressed: false };
+        s = { mode: null, query: "", at: null, region: null, panel, tree: null, items: [], filters: { tree: "", fields: "" }, cur: { tree: null, fields: null }, picked: null, extra: new WeakMap(), asked: new WeakSet(), queue: [], workers: 0, again: 0, pressed: false };
         searches.set(doc, s);
         ctx.listen(doc, "keydown", onKey, true);
         ctx.listen(doc, "pointerdown", onPointer, true);
