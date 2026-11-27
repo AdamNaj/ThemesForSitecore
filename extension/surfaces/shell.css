@@ -131,14 +131,17 @@ html[data-sct-tokens][data-sct-surface="shell"] .scRibbonOpen::before {
 /* The Content Editor's sections the same on 10.4 and 10.5. Sitecore 10.5 insets them 30px and paints the
    panel behind them; 10.4 sets them against the frame's edge on the frame's own colour. Here, on both: a
    15px inset, the frame's colour around the sections, and each section's fields joined to its caption (the
-   15px between them is padding inside the fields' area, not a margin showing the frame through). */
+   15px between them is padding inside the fields' area, not a margin showing the frame through). The padding
+   goes on the cell, with its own 5px: the panel is a table with collapsed borders, which takes none. */
 html[data-sct-tokens][data-sct-surface="shell"] .scEditorPanel {
   padding-left: 15px;
   background-color: transparent;
 }
 html[data-sct-tokens][data-sct-surface="shell"] .scEditorSectionPanel {
   margin-top: 0;
-  padding-top: 15px;
+}
+html[data-sct-tokens][data-sct-surface="shell"] .scEditorSectionPanelCell {
+  padding-top: 20px;
 }
 
 /* Combo tables (date and time pickers, item pickers in dialogs and fields): Sitecore frames a table around

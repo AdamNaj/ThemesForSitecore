@@ -2826,12 +2826,6 @@ html[data-sct-theme="sitecore6"][data-sct-surface="shell"]:not(#sct-sc6) {
   }
 }
 
-/* 6.6's section fields start right under their caption: the token layer's padding (which joins other
-   themes' fields to their caption) does not apply. */
-html[data-sct-theme="sitecore6"][data-sct-surface="shell"]:not(#sct-sc6) .scEditorSectionPanel {
-  padding-top: 0;
-}
-
 /* Combo tables keep 6.6's square frame and bare arrow; the text inside loses its own frame (the token
    layer's combo rule, squared and without its divider). */
 html[data-sct-theme="sitecore6"][data-sct-surface="shell"]:not(#sct-sc6) table.scCombobox {
