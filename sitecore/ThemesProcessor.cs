@@ -41,6 +41,7 @@ namespace SitecoreThemes
         const string ModeKey = "SitecoreThemes.Mode";
         const string AccessKey = "SitecoreThemes.Accessibility";
         const string TuningKey = "SitecoreThemes.Tuning";
+        const string OffKey = "SitecoreThemes.Off"; // "1": the user turned the module off for themselves
         static readonly Regex TintId = new Regex("^(|theme|#[0-9a-fA-F]{6})$");
         static readonly Regex ModeId = new Regex("^(|light|dark)$");
         static readonly Regex Control = new Regex("[\\x00-\\x1f\\x7f]");
@@ -134,6 +135,8 @@ namespace SitecoreThemes
                 scheme = signedIn ? user.Profile.GetCustomProperty(SchemeKey) : "",
                 accessibility = signedIn ? ReadAccess(user.Profile.GetCustomProperty(AccessKey)) : null,
                 tuning = signedIn ? ReadTuning(user.Profile.GetCustomProperty(TuningKey)) : null,
+                // the loader then starts nothing and shows only its logo, to turn it on again
+                off = signedIn && user.Profile.GetCustomProperty(OffKey) == "1",
                 // the config's values, which "Use the site's settings" in the picker goes back to
                 defaults = new
                 {
@@ -360,7 +363,8 @@ namespace SitecoreThemes
         }
 
         // POST any of theme=<id>, hue=<0-359> with hueTheme=<id>, env=<prod|staging|qa|dev|sandbox|local|beta>,
-        // phase=<dawn|day|dusk|night>, scheme=<blue|olive|silver|red> with an X-SCT header, which a cross-site form cannot send.
+        // phase=<dawn|day|dusk|night>, scheme=<blue|olive|silver|red>, off=<1 or empty> with an X-SCT header, which a
+        // cross-site form cannot send.
         static void Save(HttpContextBase context)
         {
             var user = Sitecore.Context.User;
@@ -376,10 +380,12 @@ namespace SitecoreThemes
             var access = context.Request.Form["accessibility"]; // JSON, or empty for none
             var tuning = context.Request.Form["tuning"]; // JSON, or empty for the theme's own colours
             var reset = context.Request.Form["reset"] == "1"; // back to the config's title, tint, mode and environment
+            var off = context.Request.Form["off"]; // 1: the module off for this user; empty: on again
             int degrees = 0;
             if (context.Request.HttpMethod != "POST" || context.Request.Headers["X-SCT"] != "1"
                 || user == null || !user.IsAuthenticated
-                || (theme == null && hue == null && env == null && phase == null && scheme == null && title == null && tint == null && mode == null && access == null && tuning == null && !reset)
+                || (theme == null && hue == null && env == null && phase == null && scheme == null && title == null && tint == null && mode == null && access == null && tuning == null && off == null && !reset)
+                || (off != null && off != "" && off != "1")
                 || (theme != null && !ThemeId.IsMatch(theme))
                 || (hue != null && !(int.TryParse(hue, out degrees) && degrees >= 0 && degrees < 360 && hueTheme != null && ThemeId.IsMatch(hueTheme)))
                 || (env != null && !EnvId.IsMatch(env))
@@ -421,6 +427,7 @@ namespace SitecoreThemes
                 if (env != null) user.Profile.SetCustomProperty(EnvKey, env);
                 if (phase != null) user.Profile.SetCustomProperty(PhaseKey, phase);
                 if (scheme != null) user.Profile.SetCustomProperty(SchemeKey, scheme);
+                if (off != null) user.Profile.SetCustomProperty(OffKey, off);
                 user.Profile.Save();
                 context.Response.StatusCode = 204;
             }

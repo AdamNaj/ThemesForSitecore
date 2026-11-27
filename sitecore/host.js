@@ -30,15 +30,39 @@
     sheet = next;
   }
 
-  const engine = SCT.startEngine({
+  // Off is the user's own switch (the picker's "Turn off for me", saved to their profile): no engine runs in any
+  // frame, so no theme, aid, UI improvement, tab title or icon; only the logo stays in the top bar, to turn it on again.
+  let engine = null;
+  let left = false; // the extension took the page over
+  const start = () => (engine = SCT.startEngine(host));
+  async function setOff(off) {
+    if (off === !!cfg.off || left) return;
+    cfg.off = off;
+    close();
+    if (off) await engine?.unload();
+    // an engine on the page that is not ours is the extension's, which came while this was off
+    else if (html.dataset.sctEngine) host.stop();
+    else start();
+  }
+  // every frame and tab hears a change, running or off
+  channel.onmessage = (e) => {
+    const m = e.data || {};
+    if (m.type === "off") return void setOff(!!m.off);
+    if (!KINDS.includes(m.type) || m[m.type] === cfg[m.type]) return;
+    cfg[m.type] = m[m.type];
+    if (!cfg.off) onChange(m.type);
+    panel?.render();
+  };
+
+  const host = {
     alive: () => true,
     version: async () => cfg.version,
     saveVersion() {}, // the server knows its own version
     site: async () => ({ title: cfg.title, tint: cfg.tint, env: cfg.env, phase: cfg.phase, scheme: cfg.scheme, hue: cfg.hue, accessibility: cfg.accessibility, tuning: cfg.tuning }),
     url: (file) => `${cfg.base}${file}`, // the reading fonts, in the module's folder
     theme: async (version) => entry(resolve(version)),
-    async apply({ surface, version, previous, previousMode }) {
-      const theme = resolve(version);
+    async apply({ surface, version, previous, previousMode, off }) {
+      const theme = off ? "native" : resolve(version); // off: the engine is unloading
       const mode = cfg.mode || "";
       if (theme !== previous || mode !== (previousMode || "")) {
         let next = null;
@@ -57,17 +81,13 @@
     tokens: async (id) => (entry(id).usesTokens ? text(`themes/${id}/tokens.css`) : ""),
     listen(fn) {
       onChange = fn;
-      channel.onmessage = (e) => {
-        const m = e.data || {};
-        if (!KINDS.includes(m.type) || m[m.type] === cfg[m.type]) return;
-        cfg[m.type] = m[m.type];
-        fn(m.type);
-        panel?.render();
-      };
     },
     // The browser extension took the page over (it was reloaded or enabled while the page was open): the
     // module undoes everything it added and stays out of the way, in this frame and the frames it would load into.
+    // An engine the user's switch unloaded leaves the logo and the channel where they are.
     stop() {
+      if (cfg.off && html.dataset.sctEngine === engine?.id) return;
+      left = true;
       channel.close();
       adopt(null);
       close();
@@ -77,8 +97,8 @@
       for (const entry of document.querySelectorAll(".sct-themes-entry")) entry.remove();
       document.removeEventListener("load", loadInto, true);
     },
-  });
-  if (!engine) return;
+  };
+  if (cfg.off ? !SCT.detect.surfaceFromUrl(location.href) : !start()) return;
 
   // The picker's choices are saved to the user's profile, so new pages load with them, and open frames and
   // tabs switch at once.
@@ -89,6 +109,10 @@
       body: new URLSearchParams(fields),
     }).catch(() => null);
     if (!r || !r.ok) return;
+    if (kind === "off") {
+      channel.postMessage({ type: "off", off: !!fields.off });
+      return setOff(!!fields.off);
+    }
     let kinds = [kind];
     if (kind === "hue") cfg.hue = SCT.settings.withHue(cfg.hue, fields.hueTheme, +fields.hue);
     else if (kind === "accessibility") {
@@ -177,7 +201,11 @@ img{display:block;width:var(--logo);height:var(--logo)}
       bar.style.setProperty("--sct-logo-room", `${size + 12}px`); // bar.css keeps the database name clear of it
     };
     place();
-    new ResizeObserver(place).observe(bar);
+    const sized = new ResizeObserver(place);
+    sized.observe(bar);
+    // the links change width with no change to the bar: a theme or the off switch swaps their font, which loads late
+    const account = bar.querySelector(".sc-accountInformation");
+    if (account) sized.observe(account);
     window.addEventListener("resize", place);
   }
 
@@ -238,7 +266,8 @@ svg.shape path{fill:var(--bg);stroke:var(--line);stroke-width:1}
 .reset button{padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);font:inherit;cursor:pointer}
 .reset button:hover{background:var(--hover)}
 .reset button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.reset small{color:var(--muted)}`;
+.reset small{color:var(--muted)}
+#turned-off{margin:10px 4px 4px}`;
 
   // The panel unfurls from the tab (or from the start menu's corner) and folds back into it: the shape is
   // revealed from there while the picker settles in. Nothing moves while the user's Reduced motion aid is on (not
@@ -301,24 +330,31 @@ svg.shape path{fill:var(--bg);stroke:var(--line);stroke-width:1}
     const doc = win.document;
     doc.querySelector("sct-themes-panel")?.remove(); // another frame's picker
     const g = geometry(at, win);
-    const { host, root } = isolated(doc, "sct-themes-panel", "position:fixed!important;z-index:2147483647!important;",
-      `<style>${SCT.pickerCss}\n${PANEL_CSS}</style>
-<div class="wrap ${g.side}"><svg class="shape" aria-hidden="true"><path/></svg>
-<button class="tab" type="button" title="Themes for Sitecore" aria-label="Close Themes for Sitecore" aria-expanded="true"><img alt="" src="${ICON}"></button>
-<div class="sct-panel" role="dialog" aria-label="Themes for Sitecore">
-  <header><img src="${ICON}" alt="" width="32" height="32"><div><h1>Themes for Sitecore</h1><p id="host" class="muted"></p></div>
+    // switched off, the panel is its header and the way back on
+    const head = `<img src="${ICON}" alt="" width="32" height="32"><div><h1>Themes for Sitecore</h1><p id="host" class="muted"></p></div>`;
+    const content = cfg.off ? `<header>${head}</header>
+  <div id="turned-off"><p>Themes for Sitecore is off for you: Sitecore looks and works as it does without it.</p>
+    <button id="turn-on" class="primary" type="button">Turn on</button></div>`
+      : `<header>${head}
     ${SS.MODE_HTML}
     <button id="open-settings" class="icon-button" type="button" title="Settings" aria-label="Settings" aria-controls="settings" aria-expanded="false">${SS.GEAR_SVG}</button></header>
   <div id="picker"></div>
   <div id="settings" hidden>
-    <div class="settings-head"><button id="close-settings" class="icon-button" type="button" title="Back to the themes" aria-label="Back to the themes">${SS.BACK_SVG}</button><h2>Your settings</h2></div>
+    <div class="settings-head"><button id="close-settings" class="icon-button" type="button" title="Back to the themes" aria-label="Back to the themes">${SS.BACK_SVG}</button><h2>Your settings</h2>
+      <button id="disable" type="button" title="No theme, accessibility aids or UI improvements for you, until you turn it on again from the logo">Turn off for me</button></div>
     <h3>Tab and icon</h3>${SS.TITLE_HTML}
     <h3>Accessibility</h3>${SS.ACCESS_HTML}
     <h3>UI improvements</h3>${SS.UI_HTML}
     <h3>Tuning</h3>${SS.TUNING_HTML}
     <div class="reset"><button id="reset" type="button">Use the site's settings</button>
       <small>The title postfix, tint, light or dark and environment this Sitecore starts everyone with</small></div>
-  </div>
+  </div>`;
+    const { host, root } = isolated(doc, "sct-themes-panel", "position:fixed!important;z-index:2147483647!important;",
+      `<style>${SCT.pickerCss}\n${PANEL_CSS}</style>
+<div class="wrap ${g.side}"><svg class="shape" aria-hidden="true"><path/></svg>
+<button class="tab" type="button" title="Themes for Sitecore" aria-label="Close Themes for Sitecore" aria-expanded="true"><img alt="" src="${ICON}"></button>
+<div class="sct-panel" role="dialog" aria-label="Themes for Sitecore">
+  ${content}
 </div></div>`);
     const body = root.querySelector(".sct-panel");
     pin(host, { ...g.pos, "--max-h": `${g.room}px` });
@@ -338,6 +374,27 @@ svg.shape path{fill:var(--bg);stroke:var(--line);stroke-width:1}
     new ResizeObserver(draw).observe(body);
     const tab = root.querySelector(".tab");
     tab.addEventListener("click", close);
+    const render = cfg.off ? () => {} : mountPicker(root);
+    if (cfg.off) root.querySelector("#turn-on").onclick = () => save({ off: "" }, "off");
+    doc.documentElement.append(host); // outside <body>, which themes and the switch's blur may filter
+    const wrap = root.querySelector(".wrap");
+    wrap.classList.toggle("still", still());
+    body.style.transformOrigin = { left: "left top", right: "right top", menu: "left bottom" }[g.side];
+    panel = { host, render, win, doc, wrap, body, g };
+    unfurl(panel, false);
+    if (at.btn) logo.setAttribute("aria-expanded", "true");
+    if (at.keyboard) tab.focus({ preventScroll: true });
+    for (const d of new Set([doc, document])) {
+      d.addEventListener("pointerdown", outside, true);
+      d.addEventListener("keydown", escape, true);
+    }
+    win.addEventListener("blur", close); // the focus went into a frame
+    win.addEventListener("resize", close); // the tab would no longer sit on the logo
+    window.addEventListener("pagehide", close);
+  }
+
+  // The themes and the user's settings in an open panel; returns the picker's render.
+  function mountPicker(root) {
     const { render } = SCT.picker.mount(root.querySelector("#picker"), {
       label: "Your theme",
       themes: `${cfg.base}themes/`,
@@ -366,21 +423,8 @@ svg.shape path{fill:var(--bg);stroke:var(--line);stroke-width:1}
       mountSettings(); // the controls show the site's values again
       render();
     };
-    doc.documentElement.append(host); // outside <body>, which themes and the switch's blur may filter
-    const wrap = root.querySelector(".wrap");
-    wrap.classList.toggle("still", still());
-    body.style.transformOrigin = { left: "left top", right: "right top", menu: "left bottom" }[g.side];
-    panel = { host, render, win, doc, wrap, body, g };
-    unfurl(panel, false);
-    if (at.btn) logo.setAttribute("aria-expanded", "true");
-    if (at.keyboard) tab.focus({ preventScroll: true });
-    for (const d of new Set([doc, document])) {
-      d.addEventListener("pointerdown", outside, true);
-      d.addEventListener("keydown", escape, true);
-    }
-    win.addEventListener("blur", close); // the focus went into a frame
-    win.addEventListener("resize", close); // the tab would no longer sit on the logo
-    window.addEventListener("pagehide", close);
+    root.querySelector("#disable").onclick = () => save({ off: "1" }, "off");
+    return render;
   }
 
   function outside(e) {
@@ -410,7 +454,7 @@ svg.shape path{fill:var(--bg);stroke:var(--line);stroke-width:1}
   }
 
   function addPicker() {
-    if (!cfg.save || engine.stopped) return; // signed out (nothing to save to), or the extension took over
+    if (!cfg.save || left) return; // signed out (nothing to save to), or the extension took over
     addButton();
     addMenuEntries();
     document.addEventListener("click", onEntry, true);

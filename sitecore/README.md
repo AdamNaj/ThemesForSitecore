@@ -3,7 +3,9 @@
 The same themes as the browser extension, for people who cannot install browser extensions. The module adds
 a theme loader to the pages of the Sitecore Content Management UIs. Each user picks a theme, and a hue or
 environment where the theme has one, from the extension's logo in Sitecore's top bar, which opens the extension's own picker.
-Its gear holds the rest of the popup's settings: title postfix, tab tint, light or dark, and the accessibility aids.
+Its gear holds the rest of the popup's settings: title postfix, tab tint, light or dark, and the accessibility aids,
+and "Turn off for me": the module then does nothing for that user (no theme, aids, UI improvements, tab title or
+icon) in every open frame and tab at once, and on every page after. Only the logo stays, with "Turn on" behind it.
 
 ## Install
 
@@ -46,7 +48,8 @@ Building the second needs Web Deploy (`msdeploy.exe`, 3.6 or later) on the machi
   `phase=<dawn|day|dusk|night>` (empty for Auto), `scheme=<blue|olive|silver>` (empty for the theme's own),
   `title=<up to 40 characters>`, `tint=<|theme|#rrggbb>`,
   `mode=<|light|dark>`, `accessibility=<JSON or empty>`, `reset=1` (back to the config's title, tint, mode and
-  environment), header `X-SCT: 1`), which the picker uses to save the user's choices to their profile
+  environment), `off=<1 or empty>` (the user's own off switch, `SitecoreThemes.Off`),
+  header `X-SCT: 1`), which the picker uses to save the user's choices to their profile
   (`SitecoreThemes.Theme`, `SitecoreThemes.Hue` as one hue per theme in JSON, `SitecoreThemes.Environment`,
   `SitecoreThemes.Phase`, `SitecoreThemes.Scheme`, and `SitecoreThemes.Title`, `.Tint` and `.Mode` stored as `v:<value>` so an empty
   choice of the user's own differs from none, `SitecoreThemes.Accessibility` as JSON).
@@ -78,6 +81,8 @@ Building the second needs Web Deploy (`msdeploy.exe`, 3.6 or later) on the machi
 - Settings are per user (the profile), not per site: the theme, hue, Guardrail's environment, Meridian's time of
   day, title postfix, tint, light or dark, the accessibility aids and the tuning. The config's values hold until a
   user picks their own (accessibility and tuning start off), and "Use the site's settings" goes back to them.
+- Off is per user too, and lives in the profile: a page shown before sign-in (`/sitecore/login`) knows no user,
+  so it keeps the config's theme.
 - Sitecore 10.4 and 10.5's Identity Server login page is a separate site, so the module cannot theme it.
 - Pages carry no theme until the module is installed, and they reflect a new theme after a reload or through
   the picker's live switch.
