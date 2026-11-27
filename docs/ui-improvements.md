@@ -418,14 +418,13 @@ version 1"), in the header's own help style.
 <!-- /shots:where-am-i -->
 
 ### Sticky item header
-<!-- aid:sticky-header 573fcf4d0f -->
+<!-- aid:sticky-header 04562e141b -->
 
 **What it is for.** On a long item the header with the item's name and icon scrolls away with the first section, and
 with it the answer to "which item am I editing?".
 
 **What changes.** The header stays at the top of the editor while the fields scroll under it, across the editor's
-whole width. Its last few pixels
-fade to see-through, so a field slides under it rather than being cut off by a hard edge. The rest of it is
+whole width. Where a theme's section titles stop short of the editor's edges, the header fades out sideways past them. It ends at a straight edge, with a small shadow on the fields below it. The header is
 frosted: the fields under it show only as a faint blur, under the colour the header has in the theme (where a theme
 draws it clear or as glass, the panel's colour behind it), kept in step with the theme, the light or dark setting, and the site's hue and tuning.
 The warnings and the Quick Info section below it scroll as before.

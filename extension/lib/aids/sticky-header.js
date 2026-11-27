@@ -1,7 +1,9 @@
 // Sticky item header: the Content Editor's header (the item's icon and name, above its warnings and Quick Info) stays at
-// the top of the editor while the fields scroll under it; its last 10px fade out, so a field slides under it rather
-// than being cut at a hard edge. The editor panel (.scEditorPanel) is the element that scrolls. Under every theme the
+// the top of the editor while the fields scroll under it; it ends at a hard edge with a small shadow on the fields
+// below. The editor panel (.scEditorPanel) is the element that scrolls. Under every theme the
 // header reaches out over the panel's side padding (its own padding grows by as much), so it spans the whole editor.
+// Where the theme's section titles stop short of the panel's edges, the part of the header past them fades out
+// sideways, shadow included, so it does not end in a corner the sections do not have.
 // The header is frosted, never see-through: the colours from it down to the first opaque one (else the theme's app
 // background) flattened into one, as the header looked over the panel, laid at 80% over a blur of the fields under
 // it. A theme that leaves it clear or translucent (Cupertino, Sun Valley, Tahoe's glass) gets its panel's colour.
@@ -13,10 +15,13 @@
   const SCT = (root.SCT = root.SCT || {});
 
   const HEADER = ".scEditorPanel>.scEditorHeader";
-  const FADE = "linear-gradient(to bottom,#000 calc(100% - 10px),transparent)";
+  const SHADOW = "0 3px 6px -2px rgb(0 0 0/.3)"; // below only: the negative spread keeps it off the sides
   const BG = "--sct-sticky-bg";
-  // the panel's left and right padding, then the header's own plus those
-  const STRETCH = ["--sct-sticky-x", "--sct-sticky-xr", "--sct-sticky-pl", "--sct-sticky-pr"];
+  const CAPTION = ".scEditorSectionCaptionExpanded,.scEditorSectionCaptionCollapsed";
+  // the panel's left and right padding, the header's own plus those, then how much of each side fades out
+  const STRETCH = ["--sct-sticky-x", "--sct-sticky-xr", "--sct-sticky-pl", "--sct-sticky-pr", "--sct-sticky-fl", "--sct-sticky-fr"];
+  // no-clip: the mask's own box would cut the shadow off; repeated down, the same fade falls on the shadow
+  const FADE = `mask-image:linear-gradient(to right,transparent,#000 var(${STRETCH[4]}),#000 calc(100% - var(${STRETCH[5]})),transparent);mask-clip:no-clip`;
   let watched = new WeakSet(); // documents listening for scrolls
   const filled = new Map(); // headers given a colour or stretched, to take it back -> whether it had a style attribute
 
@@ -32,10 +37,16 @@
     const win = h.ownerDocument.defaultView;
     if (!filled.has(h)) filled.set(h, h.hasAttribute("style"));
     for (const p of [BG, ...STRETCH]) h.style.removeProperty(p); // the theme's own colours and padding, not ours
-    const own = win.getComputedStyle(h), panel = win.getComputedStyle(h.parentElement);
+    const own = win.getComputedStyle(h), box = h.parentElement, panel = win.getComputedStyle(box);
     // out over the panel's padding, the header's content where it was
     const [l, r] = [panel.paddingLeft, panel.paddingRight];
-    const vals = [l, r, `${parseFloat(own.paddingLeft) + parseFloat(l)}px`, `${parseFloat(own.paddingRight) + parseFloat(r)}px`];
+    // the padding the section titles leave bare is where the header fades
+    const cap = [...box.querySelectorAll(CAPTION)].find((c) => c.getClientRects().length);
+    const pr = box.getBoundingClientRect(), cr = cap && cap.getBoundingClientRect();
+    const left = pr.left + box.clientLeft; // the panel's padding box, scrollbar left out
+    const fade = (pad, gap) => `${cr ? Math.max(0, Math.min(parseFloat(pad), gap)) : 0}px`;
+    const vals = [l, r, `${parseFloat(own.paddingLeft) + parseFloat(l)}px`, `${parseFloat(own.paddingRight) + parseFloat(r)}px`,
+      fade(l, cr && cr.left - left), fade(r, cr && left + box.clientWidth - cr.right)];
     STRETCH.forEach((p, i) => h.style.setProperty(p, vals[i]));
     if (own.backgroundImage !== "none") return;
     // translucent colours from the header down, top first, then the first opaque one
@@ -56,9 +67,9 @@
   SCT.registerAid("sticky-header", {
     // no transition: fill() reads the header's padding and colour without ours, and one still running (Reduced
     // motion's .01ms counts) reports ours, which the next scroll added to again
-    css: SCT.important(`${HEADER}{position:sticky;top:0;z-index:3;transition:none;-webkit-mask-image:${FADE};mask-image:${FADE}}
+    css: SCT.important(`${HEADER}{position:sticky;top:0;z-index:3;transition:none;box-shadow:${SHADOW}}
 ${HEADER}[style*="${BG}"]{background-color:color-mix(in srgb,var(${BG}) 80%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-${HEADER}[style*="${STRETCH[0]}"]{margin-left:calc(-1*var(${STRETCH[0]}));margin-right:calc(-1*var(${STRETCH[1]}));padding-left:var(${STRETCH[2]});padding-right:var(${STRETCH[3]})}`),
+${HEADER}[style*="${STRETCH[0]}"]{margin-left:calc(-1*var(${STRETCH[0]}));margin-right:calc(-1*var(${STRETCH[1]}));padding-left:var(${STRETCH[2]});padding-right:var(${STRETCH[3]});${FADE}}`),
     apply(ctx) {
       const doc = ctx.doc;
       for (const h of filled.keys()) if (!h.isConnected) filled.delete(h);

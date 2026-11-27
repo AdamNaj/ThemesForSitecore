@@ -959,7 +959,7 @@ test("focus-mode: the field being edited stays bright, the rest fade", async ({ 
   expect(await page.evaluate(() => /:has\([^)]*:focus-within/.test(document.querySelector("style[data-sct-aids]").textContent))).toBe(false);
 });
 
-test("sticky-header: the item's header stays in view while the fields scroll, fading at its foot", async ({ page }) => {
+test("sticky-header: the item's header stays in view while the fields scroll, a shadow at its foot", async ({ page }) => {
   await page.goto(`${CE}?theme=fjord&needs=reading&aids=sticky-header`);
   await ready(page);
   await page.evaluate(() => {
@@ -970,14 +970,21 @@ test("sticky-header: the item's header stays in view while the fields scroll, fa
   });
   const top = () => page.evaluate(() => Math.round(document.querySelector(".scEditorHeader").getBoundingClientRect().top - document.querySelector(".scEditorPanel").getBoundingClientRect().top));
   await expect.poll(top).toBe(0);
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector(".scEditorHeader")).maskImage)).toContain("linear-gradient");
-  // edge to edge over the panel's padding, the title where the panel's padding put it
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector(".scEditorHeader")).boxShadow)).not.toBe("none");
+  // edge to edge over the panel's padding, the title where the panel's padding put it; the padding the section titles
+  // leave bare fades out sideways, and nothing fades once they run over it
   const span = () => page.evaluate(() => {
     const panel = document.querySelector(".scEditorPanel"), h = panel.querySelector(".scEditorHeader"), p = panel.getBoundingClientRect(), r = h.getBoundingClientRect();
     return { left: Math.round(r.left - p.left - panel.clientLeft), width: Math.round(r.width - panel.clientWidth), title: Math.round(h.querySelector(".scEditorHeaderTitle").getBoundingClientRect().left - p.left - panel.clientLeft) };
   });
   await page.evaluate(() => (document.querySelector(".scEditorPanel").style.padding = "0 14px 0 22px"));
   await page.evaluate(() => document.querySelector(".scEditorPanel").scrollBy(0, 10)); // the aid looks again on a scroll
+  const fades = () => page.evaluate(() => { const h = document.querySelector(".scEditorHeader"), s = getComputedStyle(h); return [h.style.getPropertyValue("--sct-sticky-fl"), h.style.getPropertyValue("--sct-sticky-fr"), /to right/.test(s.maskImage), s.maskClip]; });
+  await expect.poll(span).toEqual({ left: 0, width: 0, title: 22 });
+  await expect.poll(fades).toEqual(["22px", "14px", true, "no-clip"]);
+  await page.evaluate(() => (document.querySelector(".scEditorSectionCaptionExpanded").style.margin = "0 -14px 0 -22px"));
+  await page.evaluate(() => document.querySelector(".scEditorPanel").scrollBy(0, 10));
+  await expect.poll(fades).toEqual(["0px", "0px", true, "no-clip"]);
   await expect.poll(span).toEqual({ left: 0, width: 0, title: 22 });
   // a transition on the header (Reduced motion gives every element one) must not let each scroll add the padding again
   await page.evaluate(async () => {
