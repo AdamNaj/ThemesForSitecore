@@ -77,18 +77,10 @@ For the version being released, written for the people who install it, from the 
 (`git tag -l --format='%(contents)' v<v>`). Plain text; like the description, name no OS or product.
 
 ```text
-0.9.0
+0.9.1
 
-- Listed items, a new improvement: in Treelist, Multilist and TreelistEx fields each listed item shows its path after its name, a little faded. An arrow beside the item under the pointer, and beside a Droplink's picked item, opens it in the content tree.
-- Type to search: a magnifier over the content tree and one in the editor's tab bar each open a filter box. While a phrase is in the box, the tree or the fields show only what matches, through clicks, edits and other items opened. Down and Up move between the matches, and Enter opens the item or goes to the field.
-- Type to search: a click on a field the search found goes to it, as Enter does.
-- Item info: the Navigate menu opens the item's page on the website in a new tab, in the language you are editing.
-- Sticky item header: the header ends at a straight edge with a small shadow on the fields below it.
-- The mouse's back and forward buttons go through the Content Editor's history instead of leaving the page.
-- The next item you open stays at the field you were looking at, instead of sliding further down with every item.
-- The first field of a section keeps its distance from the section's title.
-- Message bars and buttons keep their colours under the pointer, in the Experience Editor's ribbon, Launchpad and the dialogs.
-- Looking for a site's sign-in page, the extension asks only hosts beside the site, and none for a site directly under a public domain; enable such a site from its sign-in page.
+- Sticky item header: a field the editor scrolls to stops just below the header instead of under it, whether picked in a field search, reached with Tab or found with find in page.
+- Sticky item header: a Treelist's list of selected items scrolls under the header, where it used to show over it and take clicks.
 ```
 
 ## AMO: Notes to reviewer
