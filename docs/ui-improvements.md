@@ -418,7 +418,7 @@ version 1"), in the header's own help style.
 <!-- /shots:where-am-i -->
 
 ### Sticky item header
-<!-- aid:sticky-header 504a13ef3f -->
+<!-- aid:sticky-header b6f445f55e -->
 
 **What it is for.** On a long item the header with the item's name and icon scrolls away with the first section, and
 with it the answer to "which item am I editing?".
@@ -427,7 +427,8 @@ with it the answer to "which item am I editing?".
 whole width, a Treelist's list of selected items too. Where a theme's section titles stop short of the editor's edges, the header fades out sideways past them. It ends at a straight edge, with a small shadow on the fields below it. The header is
 frosted: the fields under it show only as a faint blur, under the colour the header has in the theme (where a theme
 draws it clear or as glass, the panel's colour behind it), kept in step with the theme, the light or dark setting, and the site's hue and tuning.
-The warnings and the Quick Info section below it scroll as before.
+The warnings and the Quick Info section below it scroll as before. A field the editor scrolls to (picked in a
+field search, Type to search's or an add-on's, or reached with Tab) stops just below the header, not under it.
 
 <!-- shots:sticky-header -->
 **On:** by default, under every theme and Native · **Where:** the Desktop and Content Editor

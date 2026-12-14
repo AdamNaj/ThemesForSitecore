@@ -1008,6 +1008,26 @@ test("sticky-header: the item's header stays in view while the fields scroll, a 
   await expect.poll(top).toBeLessThan(-400); // off: it scrolls away with the fields
 });
 
+test("sticky-header: a field scrolled to (an add-on's field search, focus) stops below the header, not under it", async ({ page }) => {
+  await page.goto(`${CE}?theme=fjord&needs=reading&aids=sticky-header`);
+  await ready(page);
+  const gap = () => page.evaluate(() => {
+    const panel = document.querySelector(".scEditorPanel");
+    if (!panel.querySelector("#sct-far")) {
+      panel.style.height = "200px";
+      panel.style.overflow = "auto";
+      panel.insertAdjacentHTML("beforeend", '<div style="height:600px"></div><input id="sct-far"><div style="height:1200px"></div>');
+    }
+    const far = panel.querySelector("#sct-far");
+    panel.scrollTop = 0;
+    far.scrollIntoView({ block: "start" }); // as a field search jumps to a field
+    return Math.round(far.getBoundingClientRect().top - panel.querySelector(".scEditorHeader").getBoundingClientRect().bottom);
+  });
+  await expect.poll(gap).toBeGreaterThanOrEqual(0);
+  await change(page, "accessibility", { site: { accessibility: { aids: { "sticky-header": false } } } });
+  await expect.poll(() => page.evaluate(() => document.querySelector(".scEditorPanel").style.getPropertyValue("--sct-sticky-h"))).toBe("");
+});
+
 test("sticky-header: the header's fill follows the panel from dark to light and back, so its title stays readable", async ({ page }) => {
   await page.goto(`${CE}?theme=fjord&needs=reading`);
   await ready(page);

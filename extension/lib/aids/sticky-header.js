@@ -17,13 +17,16 @@
   const HEADER = ".scEditorPanel>.scEditorHeader";
   const SHADOW = "0 3px 6px -2px rgb(0 0 0/.3)"; // below only: the negative spread keeps it off the sides
   const BG = "--sct-sticky-bg";
+  // the header's height, on the panel: its scroll padding, so a field scrolled to (an add-on's field search, an anchor,
+  // focus, find in page) stops below the header instead of under it
+  const H = "--sct-sticky-h";
   const CAPTION = ".scEditorSectionCaptionExpanded,.scEditorSectionCaptionCollapsed";
   // the panel's left and right padding, the header's own plus those, then how much of each side fades out
   const STRETCH = ["--sct-sticky-x", "--sct-sticky-xr", "--sct-sticky-pl", "--sct-sticky-pr", "--sct-sticky-fl", "--sct-sticky-fr"];
   // no-clip: the mask's own box would cut the shadow off; repeated down, the same fade falls on the shadow
   const FADE = `mask-image:linear-gradient(to right,transparent,#000 var(${STRETCH[4]}),#000 calc(100% - var(${STRETCH[5]})),transparent);mask-clip:no-clip`;
   let watched = new WeakSet(); // documents listening for scrolls
-  const filled = new Map(); // headers given a colour or stretched, to take it back -> whether it had a style attribute
+  const filled = new Map(); // headers given a colour or stretched, and their panels a scroll padding, to take it back -> whether it had a style attribute
 
   // A computed colour's alpha: rgba(r, g, b, a), color(srgb r g b / a), transparent; anything else is opaque.
   const alpha = (c) => {
@@ -48,6 +51,8 @@
     const vals = [l, r, `${parseFloat(own.paddingLeft) + parseFloat(l)}px`, `${parseFloat(own.paddingRight) + parseFloat(r)}px`,
       fade(l, cr && cr.left - left), fade(r, cr && left + box.clientWidth - cr.right)];
     STRETCH.forEach((p, i) => h.style.setProperty(p, vals[i]));
+    if (!filled.has(box)) filled.set(box, box.hasAttribute("style"));
+    box.style.setProperty(H, `${h.offsetHeight}px`);
     if (own.backgroundImage !== "none") return;
     // translucent colours from the header down, top first, then the first opaque one
     const layers = [];
@@ -70,6 +75,7 @@
     // fields: a Treelist's selected list (.scContentControlSelectedList) is 5, and showed and took clicks over the header
     css: SCT.important(`${HEADER}{position:sticky;top:0;z-index:6;transition:none;box-shadow:${SHADOW}}
 ${HEADER}[style*="${BG}"]{background-color:color-mix(in srgb,var(${BG}) 80%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.scEditorPanel[style*="${H}"]{scroll-padding-top:var(${H})}
 ${HEADER}[style*="${STRETCH[0]}"]{margin-left:calc(-1*var(${STRETCH[0]}));margin-right:calc(-1*var(${STRETCH[1]}));padding-left:var(${STRETCH[2]});padding-right:var(${STRETCH[3]});${FADE}}`),
     apply(ctx) {
       const doc = ctx.doc;
@@ -86,7 +92,7 @@ ${HEADER}[style*="${STRETCH[0]}"]{margin-left:calc(-1*var(${STRETCH[0]}));margin
     },
     revert() {
       for (const [h, had] of filled) {
-        for (const p of [BG, ...STRETCH]) h.style.removeProperty(p);
+        for (const p of [BG, H, ...STRETCH]) h.style.removeProperty(p);
         if (!had && !h.getAttribute("style")) h.removeAttribute("style");
       }
       filled.clear();
