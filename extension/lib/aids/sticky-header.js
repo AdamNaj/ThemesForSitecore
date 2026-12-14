@@ -66,8 +66,9 @@
 
   SCT.registerAid("sticky-header", {
     // no transition: fill() reads the header's padding and colour without ours, and one still running (Reduced
-    // motion's .01ms counts) reports ours, which the next scroll added to again
-    css: SCT.important(`${HEADER}{position:sticky;top:0;z-index:3;transition:none;box-shadow:${SHADOW}}
+    // motion's .01ms counts) reports ours, which the next scroll added to again. z-index over Sitecore's own in the
+    // fields: a Treelist's selected list (.scContentControlSelectedList) is 5, and showed and took clicks over the header
+    css: SCT.important(`${HEADER}{position:sticky;top:0;z-index:6;transition:none;box-shadow:${SHADOW}}
 ${HEADER}[style*="${BG}"]{background-color:color-mix(in srgb,var(${BG}) 80%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 ${HEADER}[style*="${STRETCH[0]}"]{margin-left:calc(-1*var(${STRETCH[0]}));margin-right:calc(-1*var(${STRETCH[1]}));padding-left:var(${STRETCH[2]});padding-right:var(${STRETCH[3]});${FADE}}`),
     apply(ctx) {

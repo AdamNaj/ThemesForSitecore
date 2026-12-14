@@ -971,6 +971,17 @@ test("sticky-header: the item's header stays in view while the fields scroll, a 
   const top = () => page.evaluate(() => Math.round(document.querySelector(".scEditorHeader").getBoundingClientRect().top - document.querySelector(".scEditorPanel").getBoundingClientRect().top));
   await expect.poll(top).toBe(0);
   expect(await page.evaluate(() => getComputedStyle(document.querySelector(".scEditorHeader")).boxShadow)).not.toBe("none");
+  // a Treelist's selected list is position:absolute;z-index:5 in Sitecore's CSS: it passes under the header too
+  expect(await page.evaluate(() => {
+    const panel = document.querySelector(".scEditorPanel"), h = panel.querySelector(".scEditorHeader");
+    panel.insertAdjacentHTML("beforeend", '<div style="position:relative;height:1px"><div id="sct-list" style="position:absolute;top:0;left:0;right:0;height:300px;z-index:5;background:red"></div></div>');
+    const list = document.getElementById("sct-list"), r = h.getBoundingClientRect(), was = panel.scrollTop;
+    panel.scrollTop += list.getBoundingClientRect().top - r.top; // the list's top behind the header's
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.bottom - 2);
+    list.parentElement.remove();
+    panel.scrollTop = was; // the scrolls below need room both ways
+    return h.contains(hit);
+  })).toBe(true);
   // edge to edge over the panel's padding, the title where the panel's padding put it; the padding the section titles
   // leave bare fades out sideways, and nothing fades once they run over it
   const span = () => page.evaluate(() => {
