@@ -764,6 +764,42 @@ html[data-sct-tokens][data-sct-surface="shell"] :is(#StatusBar .status-bar-panel
   border-color: var(--sct-border);
 }
 
+/* SPE 9's runner shows the script's verdict on its Show output button (Runner.css #OutputToggle): a pastel green,
+   amber or red fill under dark text of the same hue. The generated map greyed the fill into the panel and kept the
+   dark text. The button keeps the theme's face with a faint tint of the verdict, its frame and the verdict word in
+   the verdict's colour shaded toward the button's text, as the field markers are. !important: themes scope their
+   button rules with an extra id (Sun Valley's :not(#sct-sv)), and the generated warnOnly rule has a class more. */
+html[data-sct-tokens][data-sct-surface="shell"] #OutputToggle[data-status="ok"] {
+  --sct-verdict: #2e9e2e;
+}
+html[data-sct-tokens][data-sct-surface="shell"] #OutputToggle[data-status="problems"] {
+  --sct-verdict: var(--sct-error-marker, #ce130a);
+}
+html[data-sct-tokens][data-sct-surface="shell"] #OutputToggle[data-status="problems"].warnOnly {
+  --sct-verdict: var(--sct-warning-marker, #fbc200);
+}
+html[data-sct-tokens][data-sct-surface="shell"] #OutputToggle:is([data-status="ok"], [data-status="problems"]) {
+  background-color: color-mix(in srgb, var(--sct-verdict) 12%, var(--sct-button-bg)) !important;
+  border-color: color-mix(in srgb, var(--sct-verdict) 60%, var(--sct-button-fg)) !important;
+  color: var(--sct-button-fg) !important;
+}
+html[data-sct-tokens][data-sct-surface="shell"] #OutputToggle:is([data-status="ok"], [data-status="problems"]):hover {
+  background-color: color-mix(in srgb, var(--sct-verdict) 20%, var(--sct-button-hover-bg)) !important;
+}
+html[data-sct-tokens][data-sct-surface="shell"] #OutputToggle[data-status] .st {
+  color: color-mix(in srgb, var(--sct-verdict, var(--sct-button-fg)) 55%, var(--sct-button-fg));
+}
+html[data-sct-tokens][data-sct-surface="shell"] #OutputToggle .sep,
+html[data-sct-tokens][data-sct-surface="shell"] #OutputToggle .st::after {
+  color: color-mix(in srgb, var(--sct-button-fg) 55%, transparent);
+}
+html[data-sct-tokens][data-sct-surface="shell"] #OutputToggle .w {
+  color: color-mix(in srgb, var(--sct-warning-marker, #fbc200) 55%, var(--sct-button-fg));
+}
+html[data-sct-tokens][data-sct-surface="shell"] #OutputToggle .e {
+  color: color-mix(in srgb, var(--sct-error-marker, #ce130a) 55%, var(--sct-button-fg));
+}
+
 /* SPE Reports' SPEAK header is 10.4's red band (a colour, a wallpaper image and a spiral) on both versions;
    it takes the chrome colour its title is already mapped for. */
 html[data-sct-tokens][data-sct-surface="shell"] .sc-applicationHeader {
