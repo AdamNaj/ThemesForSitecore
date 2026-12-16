@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const zlib = require("node:zlib");
 
 // the entries of a zip, read back from its central directory
@@ -35,4 +37,14 @@ test("the Sitecore package holds package.zip with the project, metadata, files a
     assert.equal(inner.get(`properties/files/${p}`).toString(), "﻿type=file\r\nid_InstallMode=Overwrite\r\nid_VersionMergeMode=Undefined\r\n");
   }
   assert.ok(project.includes("<Author>A &amp; B</Author>"));
+});
+
+test("the SIF template holds its files, and sets the parameter the Web Deploy package declares", async () => {
+  const { sifTemplate } = await import("../../tools/package-sitecore.mjs");
+  const entries = unzip(sifTemplate());
+  assert.deepEqual([...entries.keys()].sort(), ["LICENSE", "NOTICE", "README.md", "SitecoreThemes-SingleDeveloper.ps1", "SitecoreThemes.json"]);
+  const { Arguments } = JSON.parse(entries.get("SitecoreThemes.json").toString()).Tasks.InstallWDP.Params;
+  assert.equal(Arguments.enableRule, "DoNotDeleteRule");
+  const declared = fs.readFileSync(path.join(__dirname, "..", "..", "tools", "package-sitecore.mjs"), "utf8").match(/<parameter name="([^"]+)"/)[1];
+  assert.deepEqual(Arguments.SetParam.map((p) => p.Name), [declared]);
 });

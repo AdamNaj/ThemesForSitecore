@@ -23,8 +23,8 @@ To remove it, delete those three. The patch runs only on Standalone and ContentM
 
 ## Packages
 
-`npm run package:sitecore` builds the module and packages the same files twice, versioned from
-`package.json`:
+`npm run package:sitecore` builds the module and packages the same files twice, with a SIF template that deploys
+the second, all versioned from `package.json`:
 
 - `dist-sitecore/themes-for-sitecore-<version>.zip`: a Sitecore package, files only (the module has no items).
   Install it with the Installation Wizard (Desktop: Start > Development Tools > Installation Wizard, or Control
@@ -34,8 +34,11 @@ To remove it, delete those three. The patch runs only on Standalone and ContentM
   Deploy it as an add-on package over an existing CM, or with msdeploy:
   `msdeploy -verb:sync -source:package=<file> -dest:iisApp=<site> -setParam:name="Application Path",value=<site> -enableRule:DoNotDeleteRule`.
   Keep DoNotDeleteRule: without it, a sync deletes every file in the site the package does not hold.
+- `dist-sitecore/themes-for-sitecore-<version>.sif.zip`: a Sitecore Installation Framework (SIF) template that
+  deploys the `.scwdp.zip` to a CM site, by itself or as a step of an install script. [`sif/README.md`](sif/README.md)
+  says how to use it.
 
-Building the second needs Web Deploy (`msdeploy.exe`, 3.6 or later) on the machine.
+Add all three to the release. Building the second needs Web Deploy (`msdeploy.exe`, 3.6 or later) on the machine.
 
 ## How it works
 

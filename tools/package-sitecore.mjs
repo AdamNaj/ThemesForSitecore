@@ -1,7 +1,9 @@
-// Packages the Sitecore-deployed version that tools/build-sitecore.mjs left in dist-sitecore/files/, twice:
+// Packages the Sitecore-deployed version that tools/build-sitecore.mjs left in dist-sitecore/files/, twice, and the
+// SIF template that deploys the second:
 //   dist-sitecore/themes-for-sitecore-<v>.zip        a Sitecore package: Development Center > Installation Wizard,
 //                                                    or /sitecore/admin's package installer (files only, no items)
 //   dist-sitecore/themes-for-sitecore-<v>.scwdp.zip  a Web Deploy package for Azure and other msdeploy pipelines
+//   dist-sitecore/themes-for-sitecore-<v>.sif.zip    sitecore/sif/: the Sitecore Installation Framework template
 // <v> is package.json's version. npm run package:sitecore builds first. Needs Web Deploy (msdeploy.exe) for the
 // second; Sitecore's Azure Toolkit lays its module packages out the same way (Content/Website, "Application Path").
 import fs from "node:fs";
@@ -153,6 +155,13 @@ ${paths.map((p) => `        <x-item>/${xml(p)}</x-item>`).join("\n")}
   return zip([{ name: "package.zip", data: inner }]);
 }
 
+// The SIF template, plus LICENSE and NOTICE: Apache 2.0 travels with every copy. The files are listed by name, so a
+// package or log that a run of the script left in sitecore/sif/ stays out.
+export function sifTemplate() {
+  const files = ["sitecore/sif/README.md", "sitecore/sif/SitecoreThemes-SingleDeveloper.ps1", "sitecore/sif/SitecoreThemes.json", "LICENSE", "NOTICE"];
+  return zip(files.map((f) => ({ name: path.basename(f), data: fs.readFileSync(path.join(root, f)) })));
+}
+
 // The same files as a Web Deploy package: msdeploy syncs a staged Website folder into Content/Website, with the
 // "Application Path" parameter Sitecore's module packages carry.
 function webDeployPackage(dest) {
@@ -200,7 +209,9 @@ function main() {
   fs.writeFileSync(installer, sitecorePackage(paths, (p) => fs.readFileSync(path.join(files, p)), meta));
   const scwdp = path.join(out, `themes-for-sitecore-${pkg.version}.scwdp.zip`);
   webDeployPackage(scwdp);
-  for (const f of [installer, scwdp]) console.log(`${path.relative(root, f)} (${Math.round(fs.statSync(f).size / 1024)} KB)`);
+  const sif = path.join(out, `themes-for-sitecore-${pkg.version}.sif.zip`);
+  fs.writeFileSync(sif, sifTemplate());
+  for (const f of [installer, scwdp, sif]) console.log(`${path.relative(root, f)} (${Math.round(fs.statSync(f).size / 1024)} KB)`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
