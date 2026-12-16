@@ -77,10 +77,9 @@ For the version being released, written for the people who install it, from the 
 (`git tag -l --format='%(contents)' v<v>`). Plain text; like the description, name no OS or product.
 
 ```text
-0.9.1
+0.9.2
 
-- Sticky item header: a field the editor scrolls to stops just below the header instead of under it, whether picked in a field search, reached with Tab or found with find in page.
-- Sticky item header: a Treelist's list of selected items scrolls under the header, where it used to show over it and take clicks.
+- PowerShell script runner: the Show output button that tells how a script ended (success, warnings, errors) takes the theme's colours, so it reads well on dark themes.
 ```
 
 ## AMO: Notes to reviewer
