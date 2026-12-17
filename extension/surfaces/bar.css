@@ -101,6 +101,17 @@ html:not([data-sct-tokens])[data-sct-surface="shell"] td.scEditorFieldMarkerBarC
   border-left-color: #ab8400;
 }
 
+/* The Personalize dialog's "Add personalization rule" button (Personalization.css) is a .scButton whose only
+   content is a plus drawn as its background image: every theme's button rules (the generated map's
+   `background-image: none`, a theme's `background` shorthand) outrank that one class and left it blank. The plus is
+   drawn here in the button's text colour, so it shows on any theme's button and in every state. */
+html[data-sct-theme][data-sct-surface="shell"] .scButton.add-rule-button {
+  background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor) !important;
+  background-size: 14px 2px, 2px 14px !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+
 /* A SPEAK page in a jQuery dialog (the media, link and item pickers fields open) drew its own title row under the
    dialog's title strip, a band of another colour. engine.js gives the dialog the header Sitecore's host gives Sheer
    pages, which every theme draws as its dialogs' caption, with the page's title in it; the page's own title row
