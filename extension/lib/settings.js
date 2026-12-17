@@ -140,7 +140,7 @@
   // surfaces: detect.js's names it runs on, null for all.
   // ui: a UI improvement, for everyone rather than for a need, and its group in UI_GROUPS: no needs, its own tab in
   // the settings.
-  const UI_GROUPS = { editor: "In the Content Editor", return: "Back where you left off", keys: "Keys" };
+  const UI_GROUPS = { editor: "In the Content Editor", return: "Back where you left off", keys: "Keys", desktop: "On the Desktop" };
   const AIDS = {
     "frame-titles": { needs: ["screen-reader"], always: true, surfaces: null, name: "Frame names", hint: "Names each frame, so a screen reader says what it holds" },
     "aria-repair": { needs: ["screen-reader"], always: true, surfaces: ["shell"], name: "Role repair", hint: "Fixes the roles Sitecore gets wrong, so a screen reader reads the tree and the ribbon right" },
@@ -179,6 +179,7 @@
     "reading-guide": { needs: ["reading"], always: false, surfaces: ["shell", "speak", "launchpad", "admin", "login"], name: "Reading guide", hint: "A soft band across the line you are reading" },
     "quiet-ribbon": { ui: "editor", needs: [], always: true, surfaces: ["shell"], name: "Quiet ribbon", hint: "Lets you hide the ribbon groups you never use" },
     "command-palette": { ui: "keys", needs: [], always: true, surfaces: ["shell", "speak", "launchpad"], name: "Command palette", hint: "Ctrl+Shift+Space: type a ribbon command, or an item path or ID, and press Enter" },
+    "window-snap": { ui: "desktop", needs: [], always: true, surfaces: ["shell"], name: "Window snap", hint: "Snaps a Desktop window to the left or right half, as Windows does: Ctrl+Alt+Left or Right, a drag to the Desktop's side, or the layouts that open over its Maximize button. A drag to the top or Ctrl+Alt+Up maximizes it; Ctrl+Alt+Down, or dragging it off its half, gives it back its size" },
     "shortcuts-help": { ui: "keys", needs: [], always: true, surfaces: ["shell", "speak", "launchpad", "admin"], name: "Shortcuts help", hint: "F1 lists the page's keyboard shortcuts, Sitecore's and ours, and what each aid and improvement that is on does" },
   };
 

@@ -22,6 +22,7 @@ Every setting is per site, and each browser keeps its own.
 - [In the Content Editor](#in-the-content-editor): [Image preview](#image-preview), [Field sizes](#field-sizes), [Character limits](#character-limits), [Section errors and warnings](#section-errors-and-warnings), [Locked fields](#locked-fields), [Back, forward, expand and collapse](#back-forward-expand-and-collapse), [Item info](#item-info), [Field menu](#field-menu), [Listed items](#listed-items), [Where am I](#where-am-i), [Sticky item header](#sticky-item-header), [Content tab first](#content-tab-first), [Quiet ribbon](#quiet-ribbon), [Type to search](#type-to-search)
 - [Back where you left off](#back-where-you-left-off): [Remember Content Editor state](#remember-content-editor-state), [Remember Experience Editor state](#remember-experience-editor-state)
 - [Keys](#keys): [Command palette](#command-palette), [Shortcuts help](#shortcuts-help)
+- [On the Desktop](#on-the-desktop): [Window snap](#window-snap)
 
 ## In the Content Editor
 
@@ -674,6 +675,29 @@ there.
 
 ![Shortcuts help, on](ui-improvements/shortcuts-help-on.png)
 <!-- /shots:shortcuts-help -->
+
+## On the Desktop
+
+### Window snap
+<!-- aid:window-snap 67a4c3cd6c -->
+
+**What it is for.** Working in two Desktop windows side by side, the Content Editor beside the Media Library or a
+second Content Editor, means dragging and resizing both by hand, every time.
+
+**What changes.** A Desktop window snaps to the left or right half of the Desktop, as windows do in Windows. Dragged by
+its title bar to the Desktop's left or right side, it shows where it will go and fills that half when you let go;
+dragged to the top, it is maximized. Resting the pointer on a window's Maximize button opens two layouts beside it,
+the left half and the right half. A snapped window stays a half when the browser window changes size, and dragged off
+its half it gets back the size it had before.
+
+**How to use it.** In a window, Ctrl+Alt+Left or Ctrl+Alt+Right snaps it to that half, Ctrl+Alt+Up maximizes it, and
+Ctrl+Alt+Down gives a snapped or maximized window back its size. The keys act on the window in front.
+
+<!-- shots:window-snap -->
+**On:** by default, under every theme and Native · **Where:** the Desktop and Content Editor
+
+_Window snap moves and sizes the Desktop's windows, which a still picture cannot show: press Ctrl+Alt+Left in a window, drag one to the Desktop's side, or rest the pointer on its Maximize button and pick a half._
+<!-- /shots:window-snap -->
 
 ## Keeping this page current
 

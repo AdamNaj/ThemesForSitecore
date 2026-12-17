@@ -170,6 +170,7 @@ const SCENES = {
   },
   "content-tab": { path: CE(MEDIA), shot: "#EditorTabs", padBelow: 220, max: [700, 260] },
   "ce-state": { none: "Remember Content Editor state changes where the Content Editor opens, which a still picture cannot show: close it on an item, open it again from the Launchpad or the Desktop, and it is back on that item." },
+  "window-snap": { none: "Window snap moves and sizes the Desktop's windows, which a still picture cannot show: press Ctrl+Alt+Left in a window, drag one to the Desktop's side, or rest the pointer on its Maximize button and pick a half." },
   "ee-state": { none: "Remember Experience Editor state changes which page the Experience Editor opens on, which a still picture cannot show: leave it on a page, open it again from the Launchpad, and it is back on that page." },
   "section-toggle": { path: CE(HOME), shot: "#EditorTabs", padBelow: 220, max: [800, 300] },
   "image-preview": {
