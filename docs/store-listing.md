@@ -74,22 +74,13 @@ Sitecore is a trademark of Sitecore Corporation A/S. This extension is not affil
 ## AMO: Release notes
 
 For the version being released, written for the people who install it, from the tag's changelog
-(`git tag -l --format='%(contents)' v<v>`). Plain text; like the description, name no OS or product. The stores went
-from 0.8.0 to 0.9.2 (0.9.0 and 0.9.1 were never submitted), so these carry those two versions' notes as well.
+(`git tag -l --format='%(contents)' v<v>`). Plain text; like the description, name no OS or product.
 
 ```text
-0.9.2
+0.10.0
 
-- Listed items, a new improvement: in Treelist, Multilist and TreelistEx fields each listed item shows its path after its name, a little faded. An arrow beside the item under the pointer, and beside a Droplink's picked item, opens it in the content tree.
-- Type to search: a magnifier over the content tree and one in the editor's tab bar each open a filter box. While a phrase is in the box, the tree or the fields show only what matches, through clicks, edits and other items opened. Down and Up move between the matches, and Enter opens the item or goes to the field. A click on a field the search found goes to it too.
-- Item info: the Navigate menu opens the item's page on the website in a new tab, in the language you are editing.
-- Sticky item header: the header ends at a straight edge with a small shadow on the fields below it. A field you scroll to stops just below the header instead of under it, whether picked in a field search, reached with Tab or found with find in page. A Treelist's list of selected items scrolls under the header, where it used to show over it and take clicks.
-- The mouse's back and forward buttons go through the Content Editor's history instead of leaving the page.
-- The next item you open stays at the field you were looking at, instead of sliding further down with every item.
-- The first field of a section keeps its distance from the section's title.
-- Message bars and buttons keep their colours under the pointer, in the Experience Editor's ribbon, Launchpad and the dialogs.
-- PowerShell script runner: the Show output button that tells how a script ended (success, warnings, errors) takes the theme's colours, so it reads well on dark themes.
-- Looking for a site's sign-in page, the extension asks only hosts beside the site, and none for a site directly under a public domain; enable such a site from its sign-in page.
+- Window snap, a new improvement: a Desktop window snaps to the left or right half of the Desktop, so two fit side by side. Drag it by its title bar to the side, rest the pointer on its Maximize button and pick a half, or press Ctrl+Alt+Left or Ctrl+Alt+Right. Dragged to the top, or with Ctrl+Alt+Up, it is maximized. Ctrl+Alt+Down gives it back its size, and so does dragging it off its half. Like the other improvements, it can be switched off.
+- Personalize dialog: the button that adds a rule shows its plus under every theme. It used to be blank.
 ```
 
 ## AMO: Notes to reviewer
